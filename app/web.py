@@ -8,6 +8,10 @@ from __future__ import annotations
 import os
 import sqlite3
 import secrets
+try:
+    from app import database as core_db
+except ImportError:
+    import database as core_db
 from datetime import datetime, timedelta, date
 from functools import wraps
 from pathlib import Path
@@ -17,8 +21,8 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 APP_DIR = Path(__file__).resolve().parent
 ROOT_DIR = APP_DIR.parent
-DB_PATH = Path(os.getenv("CHANGE_A_LOT_DB", ROOT_DIR / "data" / "change_a_lot.db"))
-DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+# The web app and original CLI deliberately share the same SQLite file.
+DB_PATH = core_db.DB_PATH
 
 app = Flask(__name__)
 app.secret_key = os.getenv("CHANGE_A_LOT_SECRET", "change-a-lot-dev-secret-change-before-deploy")
@@ -75,22 +79,18 @@ def close_db(_error=None):
         conn.close()
 
 def init_db():
+    # Run the original application's schema and in-place migrations first.
+    core_db.init_db()
     conn = sqlite3.connect(DB_PATH)
+    conn.execute("PRAGMA foreign_keys=ON")
     conn.executescript(SCHEMA)
     defaults = {
-        "opening_time": "09:00", "closing_time": "18:00",
-        "open_days": "0,1,2,3,4,5", "max_concurrent": "3",
+        "opening_time": "09:00", "closing_time": "21:00",
+        "open_days": "0,1,2,3,4,5,6", "max_concurrent": "3",
         "salon_name": "Change A Lot"
     }
     for key, value in defaults.items():
         conn.execute("INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)", (key, value))
-    if conn.execute("SELECT COUNT(*) FROM services").fetchone()[0] == 0:
-        conn.executemany(
-            "INSERT INTO services(name,description,price,duration_minutes,capacity) VALUES(?,?,?,?,?)",
-            [("Haircut", "Potong rambut dan styling sederhana", 50000, 45, 2),
-             ("Hair Wash", "Keramas dan perawatan dasar", 30000, 30, 2),
-             ("Hair Coloring", "Pewarnaan rambut", 180000, 120, 1)]
-        )
     admin_email = os.getenv("CHANGE_A_LOT_ADMIN_EMAIL")
     admin_password = os.getenv("CHANGE_A_LOT_ADMIN_PASSWORD")
     if admin_email and admin_password:
@@ -230,7 +230,8 @@ def is_available(start, end, selected_ids):
         return False, "Jadwal berada di luar jam operasional."
     conn = db()
     overlap = conn.execute("""SELECT COUNT(*) n FROM bookings WHERE status='confirmed'
-      AND starts_at < ? AND ends_at > ?""", (end.isoformat(timespec="minutes"),start.isoformat(timespec="minutes"))).fetchone()["n"]
+      AND COALESCE(starts_at,start_at) < ? AND COALESCE(ends_at,end_at) > ?""",
+      (end.isoformat(timespec="minutes"),start.isoformat(timespec="minutes"))).fetchone()["n"]
     if overlap >= int(setting("max_concurrent","3")):
         return False, "Kapasitas salon pada jam tersebut sudah penuh."
     for sid in selected_ids:
@@ -238,7 +239,7 @@ def is_available(start, end, selected_ids):
         if not service:
             return False, "Layanan tidak ditemukan."
         used = conn.execute("""SELECT COUNT(*) n FROM booking_services bs JOIN bookings b ON b.id=bs.booking_id
-          WHERE bs.service_id=? AND b.status='confirmed' AND b.starts_at < ? AND b.ends_at > ?""",
+          WHERE bs.service_id=? AND b.status='confirmed' AND bs.start_at < ? AND bs.end_at > ?""",
           (sid,end.isoformat(timespec="minutes"),start.isoformat(timespec="minutes"))).fetchone()["n"]
         if used >= service["capacity"]:
             return False, "Kapasitas salah satu layanan sudah penuh."
@@ -293,14 +294,33 @@ def book():
             flash(reason+" Alternatif: "+suggestion)
             return redirect(url_for("book"))
         total=sum(x["price"] for x in chosen)
-        cur=db().execute("INSERT INTO bookings(user_id,starts_at,ends_at,duration_minutes,total_price,status,notes,created_at) VALUES(?,?,?,?,?,'confirmed',?,?)",
-                         (session["user_id"],start.isoformat(timespec="minutes"),end.isoformat(timespec="minutes"),duration,total,request.form.get("notes","").strip(),now()))
+        # Serialize the availability check and insert so two customers cannot take the same last slot.
+        db().execute("BEGIN IMMEDIATE")
+        ok,reason=is_available(start,end,ids)
+        if not ok:
+            db().rollback()
+            alternatives=find_alternatives(start,duration,ids)
+            suggestion=", ".join(x.strftime("%d-%m-%Y %H:%M") for x in alternatives) or "Tidak ada slot dalam 14 hari berikutnya."
+            flash(reason+" Alternatif: "+suggestion)
+            return redirect(url_for("book"))
+        cur=db().execute("""INSERT INTO bookings(customer_name,phone,user_id,start_at,end_at,starts_at,ends_at,
+          duration_minutes,total_price,status,notes,created_at)
+          VALUES(?,?,?, ?,?,?,?,?,?,'confirmed',?,?)""",
+          (current_user()["name"],"",session["user_id"],start.isoformat(timespec="minutes"),
+           end.isoformat(timespec="minutes"),start.isoformat(timespec="minutes"),
+           end.isoformat(timespec="minutes"),duration,total,request.form.get("notes","").strip(),now()))
         bid=cur.lastrowid
-        for s in chosen:
-            db().execute("INSERT INTO booking_services(booking_id,service_id,service_name,price,duration_minutes) VALUES(?,?,?,?,?)",
-                         (bid,s["id"],s["name"],s["price"],s["duration_minutes"]))
-        db().execute("INSERT INTO booking_history(booking_id,actor_id,event,details,created_at) VALUES(?,?,?,?,?)",
-                     (bid,session["user_id"],"created","Booking dibuat oleh pelanggan",now()))
+        cursor=start
+        for service in chosen:
+            service_end=cursor+timedelta(minutes=service["duration_minutes"])
+            db().execute("""INSERT INTO booking_services(booking_id,service_id,start_at,end_at,price,
+              duration_minutes,service_name) VALUES(?,?,?,?,?,?,?)""",
+              (bid,service["id"],cursor.isoformat(timespec="minutes"),service_end.isoformat(timespec="minutes"),
+               service["price"],service["duration_minutes"],service["name"]))
+            cursor=service_end
+        db().execute("""INSERT INTO booking_history(booking_id,action,details,created_at,actor_id,event)
+          VALUES(?,?,?,?,?,?)""",
+          (bid,"created","Booking dibuat oleh pelanggan",now(),session["user_id"],"created"))
         db().commit()
         return redirect(url_for("booking_detail",booking_id=bid))
     body="""<div class="panel"><h1>Booking layanan</h1><p>Pilih satu atau beberapa layanan. Durasi dapat disesuaikan sebelum konfirmasi.</p><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token}}">
@@ -319,7 +339,7 @@ def my_bookings():
     return page("Booking saya",body,rows=rows)
 
 def get_booking_or_404(booking_id):
-    b=db().execute("SELECT b.*,u.name customer_name,u.email FROM bookings b JOIN users u ON u.id=b.user_id WHERE b.id=?",(booking_id,)).fetchone()
+    b=db().execute("SELECT b.*,COALESCE(u.name,b.customer_name) customer_name,u.email FROM bookings b LEFT JOIN users u ON u.id=b.user_id WHERE b.id=?",(booking_id,)).fetchone()
     if not b: abort(404)
     user=current_user()
     if user["role"]!="admin" and b["user_id"]!=user["id"]: abort(403)
@@ -332,8 +352,8 @@ def booking_detail(booking_id):
     if request.method=="POST":
         if b["status"]=="confirmed":
             db().execute("UPDATE bookings SET status='cancelled' WHERE id=?",(booking_id,))
-            db().execute("INSERT INTO booking_history(booking_id,actor_id,event,details,created_at) VALUES(?,?,?,?,?)",
-                         (booking_id,session["user_id"],"cancelled","Booking dibatalkan",now()))
+            db().execute("INSERT INTO booking_history(booking_id,action,details,created_at,actor_id,event) VALUES(?,?,?,?,?,?)",
+                         (booking_id,"cancelled","Booking dibatalkan",now(),session["user_id"],"cancelled"))
             db().commit()
             flash("Booking berhasil dibatalkan.")
         return redirect(url_for("booking_detail",booking_id=booking_id))
@@ -364,7 +384,7 @@ def booking_ics(booking_id):
 @app.get("/admin")
 @admin_required
 def admin():
-    rows=db().execute("SELECT b.*,u.name customer_name FROM bookings b JOIN users u ON u.id=b.user_id ORDER BY starts_at DESC LIMIT 100").fetchall()
+    rows=db().execute("SELECT b.*,COALESCE(u.name,b.customer_name) customer_name FROM bookings b LEFT JOIN users u ON u.id=b.user_id ORDER BY COALESCE(starts_at,start_at) DESC LIMIT 100").fetchall()
     body="""<h1>Dashboard admin</h1><div class="actions"><a class="btn" href="{{url_for('services_admin')}}">Kelola layanan</a><a class="btn secondary" href="{{url_for('inventory_admin')}}">Inventaris</a><a class="btn secondary" href="{{url_for('export_excel')}}">Ekspor Excel</a></div><div class="panel"><h2>Booking terbaru</h2><table><tr><th>No.</th><th>Pelanggan</th><th>Jadwal</th><th>Status</th><th>Total</th></tr>{% for b in rows %}<tr><td><a href="{{url_for('booking_detail',booking_id=b.id)}}">#{{b.id}}</a></td><td>{{b.customer_name}}</td><td>{{b.starts_at}}</td><td>{{b.status}}</td><td>{{rupiah(b.total_price)}}</td></tr>{% endfor %}</table></div>"""
     return page("Admin",body,rows=rows)
 
@@ -421,9 +441,12 @@ def export_excel():
         from openpyxl import Workbook
     except ImportError:
         abort(500, "Pasang dependensi openpyxl untuk ekspor Excel.")
-    rows=db().execute("""SELECT b.id,u.name,u.email,b.starts_at,b.duration_minutes,b.total_price,b.status,
-      GROUP_CONCAT(bs.service_name, ', ') services FROM bookings b JOIN users u ON u.id=b.user_id
-      LEFT JOIN booking_services bs ON bs.booking_id=b.id GROUP BY b.id ORDER BY b.starts_at""").fetchall()
+    rows=db().execute("""SELECT b.id,COALESCE(u.name,b.customer_name) name,u.email,
+      COALESCE(b.starts_at,b.start_at) starts_at,b.duration_minutes,b.total_price,b.status,
+      GROUP_CONCAT(COALESCE(bs.service_name,s.name), ', ') services
+      FROM bookings b LEFT JOIN users u ON u.id=b.user_id
+      LEFT JOIN booking_services bs ON bs.booking_id=b.id
+      LEFT JOIN services s ON s.id=bs.service_id GROUP BY b.id ORDER BY COALESCE(b.starts_at,b.start_at)""").fetchall()
     wb=Workbook(); ws=wb.active; ws.title="Bookings"
     ws.append(["Booking ID","Pelanggan","Email","Mulai","Durasi (menit)","Total (Rp)","Status","Layanan"])
     for r in rows: ws.append([r["id"],r["name"],r["email"],r["starts_at"],r["duration_minutes"],r["total_price"],r["status"],r["services"]])
@@ -434,12 +457,18 @@ def export_excel():
 @admin_required
 def settings_admin():
     if request.method=="POST":
-        values={"opening_time":request.form.get("opening_time","09:00"),"closing_time":request.form.get("closing_time","18:00"),
+        values={"opening_time":request.form.get("opening_time","09:00"),"closing_time":request.form.get("closing_time","21:00"),
                 "open_days":",".join(request.form.getlist("open_days")),"max_concurrent":request.form.get("max_concurrent","3")}
-        if values["opening_time"]>=values["closing_time"] or not values["max_concurrent"].isdigit() or int(values["max_concurrent"])<1:
+        if (values["opening_time"]>=values["closing_time"] or values["opening_time"][-2:]!="00"
+            or values["closing_time"][-2:]!="00" or not values["open_days"]
+            or not values["max_concurrent"].isdigit() or int(values["max_concurrent"])<1):
             flash("Pengaturan jam atau kapasitas tidak valid.")
         else:
             for k,v in values.items(): db().execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(k,v))
+            # Keep legacy CLI settings synchronized with the web settings.
+            db().execute("INSERT INTO settings(key,value) VALUES('opening_hour',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(str(int(values["opening_time"][:2])),))
+            db().execute("INSERT INTO settings(key,value) VALUES('closing_hour',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(str(int(values["closing_time"][:2])),))
+            db().execute("INSERT INTO settings(key,value) VALUES('salon_capacity',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(values["max_concurrent"],))
             db().commit(); flash("Pengaturan operasional diperbarui.")
         return redirect(url_for("settings_admin"))
     days=[int(x) for x in setting("open_days","0,1,2,3,4,5").split(",") if x.isdigit()]
