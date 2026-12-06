@@ -4,7 +4,7 @@
 
 Change A Lot is a salon management application for customers and salon administrators. Customers can browse salon services, create appointments, manage their bookings, and print receipts. Administrators can manage the service catalog, opening hours, booking capacity, and inventory.
 
-> **Project status:** Development / MVP. The Flask web application is available for local testing. It has not yet been deployed as a public website.
+> **Project status:** Development / MVP. The GitHub Pages URL serves the public project landing page in `index.html`. The interactive Flask booking application is available for local testing but has not yet been deployed as a public booking service.
 
 ## What it can do
 
@@ -26,6 +26,10 @@ Change A Lot is a salon management application for customers and salon administr
 - Set opening days, opening hours, and concurrent booking capacity.
 - Manage inventory quantities and minimum-stock warnings.
 - Export booking records to Excel.
+
+## Public project page
+
+The root `index.html` is the static landing page served by GitHub Pages. GitHub Pages only serves static files; it cannot run Flask or connect to the SQLite database. The customer booking routes become publicly usable only after the Flask backend is deployed to a Python host with persistent database storage.
 
 ## Technology
 
@@ -80,6 +84,7 @@ The web application is integrated with the original salon application's SQLite d
 - Back up `data/genial.db` before the first web launch on an existing installation because the application performs an in-place schema migration.
 - The original terminal interface remains available with `python app/main.py`.
 - The web and terminal interfaces share data when they run against the same database file.
+- The GitHub Pages landing page is informational and does not accept or store bookings.
 - A separately hosted online instance has its own database unless shared persistent storage is deliberately configured. Local and online data do not synchronize automatically.
 
 ## Current limitations
