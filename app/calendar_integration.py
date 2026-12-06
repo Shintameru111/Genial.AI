@@ -19,7 +19,7 @@ def export_ics():
         end=datetime.fromisoformat(b["end_at"])
         lines += [
             "BEGIN:VEVENT",
-            f"UID:genial-booking-{b['id']}@changealot",
+            f"UID:change-a-lot-booking-{b['id']}@changealot",
             f"DTSTAMP:{datetime.utcnow():%Y%m%dT%H%M%SZ}",
             f"DTSTART:{start:%Y%m%dT%H%M%S}",
             f"DTEND:{end:%Y%m%dT%H%M%S}",
@@ -28,7 +28,7 @@ def export_ics():
             "END:VEVENT",
         ]
     lines.append("END:VCALENDAR")
-    path=EXPORT_DIR/"genial_bookings.ics"
+    path=EXPORT_DIR/"change_a_lot_bookings.ics"
     path.write_text("\r\n".join(lines)+"\r\n",encoding="utf-8")
     return path
 
