@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#20251f">
+  <meta name="description" content="Change A Lot — pengalaman reservasi salon yang lebih sederhana. Jelajahi layanan, atur jadwal, dan kelola booking dalam satu sistem.">
+  <title>Change A Lot — Salon, on your time</title>
+  <style>
+    :root{--ink:#20251f;--muted:#73786f;--paper:#f7f7f2;--line:#e5e7df;--olive:#65735b;--accent:#a46b4e;--cream:#eceee5}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+    a{color:inherit;text-decoration:none}.wrap{width:min(1160px,calc(100% - 48px));margin:auto}
+    header{height:78px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+    .logo{font-size:19px;font-weight:850;letter-spacing:.09em}.logo span{color:var(--accent)}
+    nav{display:flex;align-items:center;gap:28px;font-size:13px;color:#555d52}nav a:hover{color:var(--accent)}
+    .nav-cta,.button{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:12px 19px;background:var(--ink);color:#fff;font-size:13px;font-weight:750}
+    .hero{padding:82px 0 76px;display:grid;grid-template-columns:1.08fr .92fr;gap:56px;align-items:center}
+    .kicker{font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
+    h1{font-size:clamp(42px,6vw,72px);line-height:1.02;letter-spacing:-.06em;margin:17px 0 22px;font-weight:700}
+    .hero p{max-width:510px;color:var(--muted);font-size:17px}
+    .hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+    .button.light{background:transparent;border:1px solid #cfd3c8;color:var(--ink)}
+    .visual{min-height:430px;border-radius:28px;background:linear-gradient(145deg,#dfe5d9,#e9e2d7 60%,#d9c7b8);position:relative;overflow:hidden;padding:28px;display:flex;align-items:end}
+    .visual:before{content:"";position:absolute;width:330px;height:330px;border:1px solid #ffffff99;border-radius:50%;top:-100px;right:-80px;box-shadow:0 0 0 34px #ffffff20,0 0 0 70px #ffffff18}
+    .visual:after{content:"";position:absolute;width:230px;height:310px;border-radius:48% 48% 18px 18px;background:linear-gradient(160deg,#f7f4eb,#b8c0ad);right:15%;top:17%;transform:rotate(9deg);box-shadow:24px 25px 55px #343c3020}
+    .visual-note{z-index:1;position:relative;background:#ffffffd9;backdrop-filter:blur(10px);padding:18px 20px;border-radius:16px;max-width:250px}
+    .visual-note strong{display:block;font-size:14px}.visual-note small{color:var(--muted)}
+    .trust{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:22px 0;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;color:#697064;font-size:12px}
+    section{padding:76px 0}.section-head{max-width:620px;margin-bottom:30px}.section-head h2{font-size:clamp(30px,4vw,44px);line-height:1.12;letter-spacing:-.04em;margin:12px 0}.section-head p{color:var(--muted)}
+    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:25px;min-height:210px}.number{font-size:11px;color:var(--accent);letter-spacing:.16em;font-weight:800}.card h3{font-size:20px;margin:25px 0 8px}.card p{font-size:14px;color:var(--muted);margin:0}
+    .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}.split article{padding:34px;border-radius:22px;background:var(--cream)}.split article:last-child{background:#eee5dc}.split h3{font-size:24px;line-height:1.2;margin:14px 0}.split p{color:#687064}
+    .status{margin:16px 0 0;padding:15px 17px;border:1px solid #e3d7c9;background:#f4eee7;border-radius:12px;color:#66584b;font-size:13px}
+    .cta{background:var(--ink);color:#fff;border-radius:24px;padding:46px;display:flex;justify-content:space-between;align-items:center;gap:30px}.cta h2{font-size:clamp(28px,4vw,42px);line-height:1.1;margin:10px 0}.cta p{color:#c4c9bd;max-width:540px}.cta .button{background:#e9e9df;color:var(--ink);white-space:nowrap}
+    footer{padding:35px 0 45px;margin-top:70px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+    @media(max-width:800px){.hero{grid-template-columns:1fr;padding:55px 0;gap:32px}.visual{min-height:320px}.cards{grid-template-columns:1fr}.split{grid-template-columns:1fr}.cta{align-items:flex-start;flex-direction:column;padding:32px}nav{gap:14px}nav a:not(.nav-cta){display:none}}
+    @media(max-width:480px){.wrap{width:min(100% - 32px,1160px)}header{height:68px}.hero p{font-size:15px}.visual{min-height:270px}.trust{display:grid;grid-template-columns:1fr 1fr}.cta{border-radius:18px}}
+  </style>
+</head>
+<body>
+  <header class="wrap">
+    <a class="logo" href="#">CHANGE<span>.</span>A LOT</a>
+    <nav aria-label="Navigasi utama">
+      <a href="#experience">Pengalaman</a><a href="#system">Sistem</a><a href="#about">Tentang</a>
+      <a class="nav-cta" href="https://github.com/Shintameru111/Genial.AI">Lihat project</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero wrap">
+      <div>
+        <div class="kicker">A calmer way to care for yourself</div>
+        <h1>Your time.<br>Your care.<br><span style="color:var(--olive)">Your change.</span></h1>
+        <p>Change A Lot adalah konsep sistem reservasi dan pengelolaan salon yang membantu pelanggan mengatur kunjungan, sekaligus membantu salon mengelola layanan dan operasional dengan lebih rapi.</p>
+        <div class="hero-actions">
+          <a class="button" href="#experience">Jelajahi pengalaman</a>
+          <a class="button light" href="https://github.com/Shintameru111/Genial.AI/blob/change-a-lot/web-mvp/README.md">Dokumentasi project</a>
+        </div>
+      </div>
+      <div class="visual" role="img" aria-label="Ilustrasi abstrak bernuansa alami">
+        <div class="visual-note"><strong>Make room for yourself.</strong><small>Simple booking. Thoughtful care.</small></div>
+      </div>
+    </section>
+    <div class="trust wrap"><span>RESERVASI LEBIH TERATUR</span><span>LAYANAN DALAM SATU KATALOG</span><span>OPERASIONAL LEBIH TERKENDALI</span><span>DIBANGUN UNTUK BERKEMBANG</span></div>
+    <section id="experience" class="wrap">
+      <div class="section-head"><div class="kicker">The experience</div><h2>Perawatan seharusnya terasa mudah sejak sebelum datang.</h2><p>Alur pelanggan dirancang sederhana: pilih layanan, tentukan jadwal, lalu simpan detail reservasi tanpa harus kehilangan jejak booking sebelumnya.</p></div>
+      <div class="cards">
+        <article class="card"><div class="number">01 / DISCOVER</div><h3>Pilih layanan</h3><p>Jelajahi katalog layanan beserta harga dan durasi yang dikelola oleh salon.</p></article>
+        <article class="card"><div class="number">02 / RESERVE</div><h3>Atur jadwal</h3><p>Pilih beberapa layanan dalam satu kunjungan dan periksa ketersediaan slot.</p></article>
+        <article class="card"><div class="number">03 / KEEP TRACK</div><h3>Kelola reservasi</h3><p>Akses riwayat booking, pembatalan, kuitansi cetak, dan file kalender.</p></article>
+      </div>
+    </section>
+    <section id="system" class="wrap">
+      <div class="section-head"><div class="kicker">One system, two perspectives</div><h2>Nyaman untuk pelanggan. Lebih jelas untuk pengelola.</h2></div>
+      <div class="split">
+        <article><div class="number">FOR CUSTOMERS</div><h3>Semua detail kunjungan dalam satu tempat.</h3><p>Pendaftaran akun, pemilihan layanan, penjadwalan, alternatif waktu, riwayat booking, dan kuitansi.</p></article>
+        <article><div class="number">FOR SALON ADMINS</div><h3>Operasional yang lebih mudah dipantau.</h3><p>Pengelolaan katalog, jam buka, kapasitas, inventaris, dan laporan booking.</p></article>
+      </div>
+    </section>
+    <section id="about" class="wrap">
+      <div class="cta">
+        <div><div class="kicker" style="color:#d6aa8e">PROJECT STATUS</div><h2>Building a better salon experience.</h2><p>Website ini adalah halaman pengenalan proyek. Aplikasi booking membutuhkan backend Python dan database yang di-host terpisah; pemesanan online belum diaktifkan pada halaman GitHub Pages ini.</p><div class="status">Status saat ini: MVP sedang dikembangkan dan dapat diuji secara lokal. Jangan gunakan halaman ini untuk menganggap reservasi pelanggan sudah aktif.</div></div>
+        <a class="button" href="https://github.com/Shintameru111/Genial.AI">Lihat repository</a>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><a class="logo" href="#">CHANGE<span>.</span>A LOT</a><span>Salon Booking & Management · Project in development</span><span>© <span id="year">2026</span> Change A Lot</span></footer>
+  <script>document.getElementById("year").textContent=new Date().getFullYear();</script>
+</body>
+</html>
