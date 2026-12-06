@@ -116,29 +116,30 @@ def inject_globals():
 
 BASE = """<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ title }} · {{ salon }}</title><style>
-:root{--ink:#24231f;--muted:#77736c;--paper:#f7f5f0;--card:#fff;--line:#e8e3da;--accent:#a26f55}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
-header{background:#22221f;color:#fff;padding:17px max(5vw,20px);display:flex;justify-content:space-between;align-items:center;gap:20px}
-.brand{font-size:20px;font-weight:750;letter-spacing:.04em;color:#fff;text-decoration:none}nav{display:flex;gap:16px;align-items:center;flex-wrap:wrap}nav a{color:#eee;text-decoration:none;font-size:13px}
-main{max-width:1080px;margin:38px auto;padding:0 20px}.hero{padding:35px 0 28px}.eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.16em;font-size:11px;font-weight:700}
-h1{font-size:clamp(30px,5vw,48px);line-height:1.1;margin:10px 0 14px;letter-spacing:-.04em}h2{font-size:22px;margin:0 0 15px}p{color:var(--muted)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px}.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:20px;margin-bottom:16px}
-.price{font-weight:700;color:var(--ink);font-size:18px}.muted{color:var(--muted);font-size:13px}
-label{display:block;font-size:13px;font-weight:650;margin:13px 0 6px}input,select,textarea{width:100%;padding:11px 12px;border:1px solid #d9d2c8;border-radius:8px;background:#fff;font:inherit}
-textarea{min-height:90px}button,.btn{display:inline-block;border:0;border-radius:8px;background:var(--ink);color:white;padding:11px 16px;text-decoration:none;font:inherit;cursor:pointer}
-.btn.secondary,button.secondary{background:#eee9e1;color:var(--ink)}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
-table{width:100%;border-collapse:collapse;background:white}th,td{text-align:left;padding:11px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted)}
-.notice{padding:12px 15px;background:#eee9e1;border-radius:8px;margin:12px 0}.danger{color:#9b342d}.inline{display:inline}.check{display:flex;gap:9px;align-items:center}.check input{width:auto}
-footer{text-align:center;color:var(--muted);padding:30px;font-size:12px}
-@media(max-width:620px){header{align-items:flex-start;flex-direction:column}main{margin:20px auto}table{display:block;overflow:auto}}
-@media print{header,footer,.no-print{display:none!important}body{background:#fff}.card,.panel{border:0}}
+:root{--ink:#20251f;--muted:#73786f;--paper:#f7f7f2;--card:#fff;--line:#e6e8df;--accent:#a46b4e;--olive:#66735b;--soft:#eef0e8}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 Inter,ui-sans-serif,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(31,37,31,.97);backdrop-filter:blur(14px);color:#fff;padding:16px max(5vw,22px);display:flex;justify-content:space-between;align-items:center;gap:24px;box-shadow:0 8px 28px #18201618}
+.brand{font-size:20px;font-weight:800;letter-spacing:.045em;color:#fff;text-decoration:none}nav{display:flex;gap:18px;align-items:center;flex-wrap:wrap}nav a{color:#f3f2eb;text-decoration:none;font-size:13px;opacity:.88}nav a:hover{opacity:1;color:#e5b99e}
+main{max-width:1120px;margin:34px auto 70px;padding:0 24px}.hero{padding:54px 42px 48px;background:linear-gradient(125deg,#e9ece2 0%,#f8f4ec 60%,#eee3d9 100%);border:1px solid #e1e3d9;border-radius:24px;position:relative;overflow:hidden;margin-bottom:34px}.hero:after{content:"";position:absolute;width:310px;height:310px;border:1px solid #b7a18d55;border-radius:50%;right:-85px;top:-115px;box-shadow:0 0 0 35px #b7a18d12,0 0 0 70px #b7a18d0b;pointer-events:none}
+.eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.17em;font-size:11px;font-weight:800}
+h1{font-size:clamp(32px,5vw,54px);line-height:1.08;margin:12px 0 16px;letter-spacing:-.045em;max-width:760px}h2{font-size:22px;line-height:1.25;margin:0 0 13px;letter-spacing:-.02em}p{color:var(--muted);margin:8px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:0 8px 24px #20251f08}
+.price{font-weight:800;color:var(--ink);font-size:19px}.muted{color:var(--muted);font-size:13px}
+label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}input,select,textarea{width:100%;padding:12px 13px;border:1px solid #d9ddd2;border-radius:10px;background:#fff;font:inherit;color:var(--ink)}input:focus,select:focus,textarea:focus{outline:2px solid #a46b4e33;border-color:var(--accent)}
+textarea{min-height:90px}button,.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:var(--ink);color:white;padding:12px 19px;text-decoration:none;font:inherit;font-weight:700;cursor:pointer;transition:transform .18s,background .18s}
+button:hover,.btn:hover{transform:translateY(-1px);background:#3d4a3a}.btn.secondary,button.secondary{background:var(--soft);color:var(--ink)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+table{width:100%;border-collapse:collapse;background:white;border-radius:12px;overflow:hidden}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);background:#f7f8f3}
+.notice{padding:13px 16px;background:#edf0e8;border:1px solid #dfe5d7;border-radius:12px;margin:12px 0;color:#384333}.danger{color:#9b342d}.inline{display:inline}.check{display:flex;gap:10px;align-items:center}.check input{width:auto;accent-color:var(--olive)}
+footer{text-align:center;color:var(--muted);padding:32px;font-size:12px;border-top:1px solid var(--line)}
+@media(max-width:680px){header{align-items:flex-start;flex-direction:column;gap:12px}nav{gap:12px}main{margin:18px auto 44px;padding:0 15px}.hero{padding:34px 23px;border-radius:18px}.hero:after{opacity:.4}table{display:block;overflow:auto}}
+@media print{header,footer,.no-print{display:none!important}body{background:#fff}.card,.panel{border:0;box-shadow:none}}
 </style></head><body><header><a class="brand" href="{{ url_for('home') }}">{{ salon }}</a><nav>
 <a href="{{ url_for('home') }}">Layanan</a>{% if user %}<a href="{{ url_for('my_bookings') }}">Booking saya</a>{% if user.role=='admin' %}<a href="{{ url_for('admin') }}">Admin</a><a href="{{ url_for('services_admin') }}">Layanan</a><a href="{{ url_for('inventory_admin') }}">Inventaris</a><a href="{{ url_for('settings_admin') }}">Pengaturan</a>{% endif %}<form class="inline" method="post" action="{{ url_for('logout') }}"><input type="hidden" name="_csrf" value="{{csrf_token}}"><button class="secondary">Keluar</button></form>{% else %}<a href="{{ url_for('login') }}">Masuk</a><a href="{{ url_for('register') }}">Daftar</a>{% endif %}
 </nav></header><main>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="notice">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}</main><footer>© {{ salon }} · Salon booking & management</footer></body></html>"""
 
-HOME = """<section class="hero"><div class="eyebrow">Salon appointment, made simple</div><h1>Rawat diri. Atur waktu.<br>Dengan lebih mudah.</h1><p>Pilih layanan, tentukan jadwal, dan kelola reservasi dalam satu tempat.</p></section>
-<div class="grid">{% for s in services %}<article class="card"><div class="eyebrow">{{s.duration_minutes}} menit</div><h2>{{s.name}}</h2><p>{{s.description}}</p><div class="price">{{rupiah(s.price)}}</div></article>{% else %}<p>Belum ada layanan aktif.</p>{% endfor %}</div>
-<div class="actions"><a class="btn" href="{{ url_for('book') }}">Booking sekarang</a></div>"""
+HOME = """<section class="hero"><div class="eyebrow">CHANGE A LOT · SALON EXPERIENCE</div><h1>Waktunya merawat diri,<br>dengan cara yang lebih mudah.</h1><p>Pilih perawatan yang kamu butuhkan, tentukan waktu kunjungan, dan simpan semua reservasi dalam satu tempat.</p><div class="actions"><a class="btn" href="{{ url_for('book') }}">Buat reservasi</a><a class="btn secondary" href="#layanan">Jelajahi layanan</a></div></section>
+<section id="layanan"><div class="eyebrow">Pilihan perawatan</div><h2 style="margin-top:8px">Temukan layanan yang tepat</h2><p class="muted">Harga dan durasi ditampilkan sesuai katalog salon.</p><div class="grid">{% for s in services %}<article class="card"><div class="eyebrow">{{s.duration_minutes}} menit</div><h2>{{s.name}}</h2><p>{{s.description or 'Perawatan tersedia di Change A Lot.'}}</p><div class="price">{{rupiah(s.price)}}</div></article>{% else %}<p>Belum ada layanan aktif. Silakan hubungi salon.</p>{% endfor %}</div></section>
+<section class="grid" style="margin-top:34px"><article class="card"><div class="eyebrow">01 · Pilih</div><h2>Tentukan perawatan</h2><p>Pilih satu atau beberapa layanan sesuai kebutuhanmu.</p></article><article class="card"><div class="eyebrow">02 · Jadwalkan</div><h2>Pilih waktu kunjungan</h2><p>Periksa jadwal dan kapasitas sebelum reservasi dikonfirmasi.</p></article><article class="card"><div class="eyebrow">03 · Kelola</div><h2>Simpan detail reservasi</h2><p>Lihat riwayat, cetak kuitansi, dan unduh jadwal kalender.</p></article></section>"""
 
 @app.get("/")
 def home():
@@ -420,8 +421,7 @@ def settings_admin():
     if request.method=="POST":
         values={"opening_time":request.form.get("opening_time","09:00"),"closing_time":request.form.get("closing_time","21:00"),
                 "open_days":",".join(request.form.getlist("open_days")),"max_concurrent":request.form.get("max_concurrent","3")}
-        if (values["opening_time"]>=values["closing_time"] or values["opening_time"][-2:]!="00"
-            or values["closing_time"][-2:]!="00" or not values["open_days"]
+        if (values["opening_time"]>=values["closing_time"] or not values["open_days"]
             or not values["max_concurrent"].isdigit() or int(values["max_concurrent"])<1):
             flash("Pengaturan jam atau kapasitas tidak valid.")
         else:
@@ -433,7 +433,7 @@ def settings_admin():
             db().commit(); flash("Pengaturan operasional diperbarui.")
         return redirect(url_for("settings_admin"))
     days=[int(x) for x in setting("open_days","0,1,2,3,4,5").split(",") if x.isdigit()]
-    body="""<div class="panel"><h1>Jam operasional & kapasitas</h1><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token}}"><label>Buka</label><input type="time" name="opening_time" value="{{opening}}"><label>Tutup</label><input type="time" name="closing_time" value="{{closing}}"><label>Hari operasional</label>{% for d,n in [(0,'Senin'),(1,'Selasa'),(2,'Rabu'),(3,'Kamis'),(4,'Jumat'),(5,'Sabtu'),(6,'Minggu')] %}<label class="check"><input type="checkbox" name="open_days" value="{{d}}" {% if d in days %}checked{% endif %}>{{n}}</label>{% endfor %}<label>Kapasitas booking bersamaan</label><input type="number" min="1" name="max_concurrent" value="{{capacity}}"><button>Simpan</button></form></div>"""
+    body="""<div class="panel"><h1>Jam operasional & kapasitas</h1><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token}}"><label>Buka</label><input type="time" name="opening_time" step="900" value="{{opening}}"><label>Tutup</label><input type="time" name="closing_time" step="900" value="{{closing}}"><label>Hari operasional</label>{% for d,n in [(0,'Senin'),(1,'Selasa'),(2,'Rabu'),(3,'Kamis'),(4,'Jumat'),(5,'Sabtu'),(6,'Minggu')] %}<label class="check"><input type="checkbox" name="open_days" value="{{d}}" {% if d in days %}checked{% endif %}>{{n}}</label>{% endfor %}<label>Kapasitas booking bersamaan</label><input type="number" min="1" name="max_concurrent" value="{{capacity}}"><button>Simpan</button></form></div>"""
     return page("Pengaturan",body,opening=setting("opening_time","09:00"),closing=setting("closing_time","18:00"),capacity=setting("max_concurrent","3"),days=days)
 
 with app.app_context():
