@@ -89,6 +89,13 @@ class ChangeALotIntegrationTests(unittest.TestCase):
         self.assertEqual(history["event"], "created")
         self.assertEqual(self.web.DB_PATH, self.database_path)
 
+    def test_public_homepage_shows_change_a_lot_and_service_catalog(self):
+        client = self.web.app.test_client()
+        response = client.get("/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"CHANGE A LOT", response.data)
+        self.assertIn(b"Haircut", response.data)
+
     def test_admin_can_sign_in_and_open_dashboard(self):
         client = self.web.app.test_client()
         response = client.get("/login")
