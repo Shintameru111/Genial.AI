@@ -132,6 +132,31 @@ table{width:100%;border-collapse:collapse;background:white;border-radius:12px;ov
 .notice{padding:13px 16px;background:#edf0e8;border:1px solid #dfe5d7;border-radius:12px;margin:12px 0;color:#384333}.danger{color:#9b342d}.inline{display:inline}.check{display:flex;gap:10px;align-items:center}.check input{width:auto;accent-color:var(--olive)}
 footer{text-align:center;color:var(--muted);padding:32px;font-size:12px;border-top:1px solid var(--line)}
 @media(max-width:680px){header{align-items:flex-start;flex-direction:column;gap:12px}nav{gap:12px}main{margin:18px auto 44px;padding:0 15px}.hero{padding:34px 23px;border-radius:18px}.hero:after{opacity:.4}table{display:block;overflow:auto}}
+
+/* Cinematic brand reveal and role-based sign-in */
+body:has(.auth-shell){background:#171a16}
+body:has(.auth-shell) header,body:has(.auth-shell)>footer{display:none}
+body:has(.auth-shell) main{max-width:none;margin:0;padding:0;min-height:100vh}
+.auth-shell{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:38px 20px;background:radial-gradient(ellipse at 50% 18%,#394333 0%,#20251f 42%,#141713 100%);position:relative;overflow:hidden}
+.auth-shell:before{content:"";position:absolute;width:min(78vw,700px);height:min(78vw,700px);border:1px solid #ffffff0c;border-radius:50%;top:-36%;left:50%;transform:translateX(-50%);box-shadow:0 0 0 65px #ffffff05,0 0 0 130px #ffffff03;pointer-events:none}
+.auth-brand-stage{position:relative;text-align:center;margin-bottom:30px;animation:brandReveal 1.35s cubic-bezier(.2,.7,.2,1) both}
+.auth-brand-mark{font-size:clamp(30px,6vw,48px);font-weight:900;letter-spacing:.16em;color:#f6f4ed;text-shadow:0 0 32px #d4dfc344}
+.auth-brand-mark span{color:#c59a7c}
+.auth-brand-by{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#aeb4a7;margin-top:8px;animation:byReveal .8s ease .65s both}
+.auth-brand-by strong{color:#e5c3aa;font-weight:700}
+.auth-card{position:relative;width:min(100%,430px);padding:34px;background:#f8f8f3;border:1px solid #ffffff24;border-radius:22px;box-shadow:0 28px 90px #0006;animation:cardReveal .75s ease 1.1s both}
+.auth-card h1{font-size:29px;letter-spacing:-.04em;margin:8px 0}.auth-copy{font-size:14px;margin:0 0 20px}
+.auth-card label{color:#333a31}.auth-card input{border-color:#d9ddd2;background:#fff}
+.auth-submit{width:100%;margin-top:22px;justify-content:space-between;border-radius:10px;padding:14px 17px;background:#283126}
+.auth-register{text-align:center;font-size:13px;margin:18px 0 0}.auth-register a{color:#8b593e;font-weight:750;text-decoration:underline;text-underline-offset:3px}
+.auth-security{margin-top:22px;padding-top:15px;border-top:1px solid #e6e8df;color:#777e72;font-size:11px;text-align:center}.auth-security span{color:#718365;margin-right:6px}
+.auth-footer{position:absolute;bottom:18px;color:#828a7d;font-size:10px;letter-spacing:.2em}
+@keyframes brandReveal{0%{opacity:0;transform:scale(.88);filter:blur(12px);letter-spacing:.35em}65%{opacity:1;filter:blur(0)}100%{opacity:1;transform:scale(1);filter:blur(0)}}
+@keyframes byReveal{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes cardReveal{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.auth-brand-stage,.auth-brand-by,.auth-card{animation:none}}
+@media(max-width:480px){.auth-card{padding:27px 22px}.auth-brand-stage{margin-bottom:25px}}
+
 @media print{header,footer,.no-print{display:none!important}body{background:#fff}.card,.panel{border:0;box-shadow:none}}
 </style></head><body><header><a class="brand" href="{{ url_for('home') }}">{{ salon }}</a><nav>
 <a href="{{ url_for('home') }}">Layanan</a>{% if user %}<a href="{{ url_for('my_bookings') }}">Booking saya</a>{% if user.role=='admin' %}<a href="{{ url_for('admin') }}">Admin</a><a href="{{ url_for('services_admin') }}">Layanan</a><a href="{{ url_for('inventory_admin') }}">Inventaris</a><a href="{{ url_for('settings_admin') }}">Pengaturan</a>{% endif %}<form class="inline" method="post" action="{{ url_for('logout') }}"><input type="hidden" name="_csrf" value="{{csrf_token}}"><button class="secondary">Keluar</button></form>{% else %}<a href="{{ url_for('login') }}">Masuk</a><a href="{{ url_for('register') }}">Daftar</a>{% endif %}
@@ -143,8 +168,23 @@ HOME = """<section class="hero"><div class="eyebrow">CHANGE A LOT · SALON EXPER
 
 @app.get("/")
 def home():
+    user = current_user()
+    if not user:
+        return redirect(url_for("login"))
+    return redirect(url_for("dashboard"))
+
+@app.get("/catalog")
+def catalog():
     services = db().execute("SELECT * FROM services WHERE active=1 ORDER BY name").fetchall()
-    return page("Beranda", HOME, services=services)
+    return page("Katalog layanan", HOME, services=services)
+
+@app.get("/dashboard")
+@login_required
+def dashboard():
+    user = current_user()
+    if user["role"] == "admin":
+        return redirect(url_for("admin"))
+    return redirect(url_for("my_bookings"))
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
@@ -166,6 +206,8 @@ def register():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    if current_user():
+        return redirect(url_for("dashboard"))
     if request.method == "POST":
         email, password = request.form.get("email","").strip().lower(), request.form.get("password","")
         user = db().execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
@@ -173,9 +215,30 @@ def login():
             session.clear()
             session["user_id"] = user["id"]
             session["csrf"] = secrets.token_urlsafe(24)
-            return redirect(url_for("admin" if user["role"]=="admin" else "my_bookings"))
+            return redirect(url_for("dashboard"))
         flash("Email atau kata sandi salah.")
-    body = """<div class="panel"><h1>Masuk</h1><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token}}"><label>Email</label><input type="email" name="email" required><label>Kata sandi</label><input type="password" name="password" required><div class="actions"><button>Masuk</button></div></form></div>"""
+    body = """<section class="auth-shell">
+      <div class="auth-brand-stage" aria-label="Change A Lot, by RemuStudio">
+        <div class="auth-brand-mark">CHANGE <span>A LOT</span></div>
+        <div class="auth-brand-by">by <strong>RemuStudio</strong></div>
+      </div>
+      <div class="auth-card">
+        <div class="eyebrow">WELCOME BACK</div>
+        <h1>Masuk ke dashboard</h1>
+        <p class="auth-copy">Kelola reservasi dan aktivitas salon dalam satu ruang.</p>
+        <form method="post" autocomplete="on">
+          <input type="hidden" name="_csrf" value="{{csrf_token}}">
+          <label for="login-email">Email</label>
+          <input id="login-email" type="email" name="email" placeholder="nama@email.com" autocomplete="username" required>
+          <label for="login-password">Kata sandi</label>
+          <input id="login-password" type="password" name="password" placeholder="Masukkan kata sandi" autocomplete="current-password" required>
+          <button class="auth-submit" type="submit">Masuk ke dashboard <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="auth-register">Belum punya akun? <a href="{{url_for('register')}}">Buat akun pelanggan</a></p>
+        <div class="auth-security"><span aria-hidden="true">●</span> Kata sandi disimpan menggunakan hashing, bukan teks biasa.</div>
+      </div>
+      <div class="auth-footer">CHANGE A LOT · SALON MANAGEMENT</div>
+    </section>"""
     return page("Masuk", body)
 
 @app.post("/logout")
