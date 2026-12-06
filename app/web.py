@@ -134,8 +134,10 @@ def admin_required(fn):
 
 def page(title, body, **context):
     user = current_user()
-    return render_template_string(BASE, title=title, body=body, user=user,
-                                  salon=setting("salon_name", "Change A Lot"),
+    salon_name = setting("salon_name", "Change A Lot")
+    body_html = render_template_string(body, salon=salon_name, **context)
+    return render_template_string(BASE, title=title, body=body_html, user=user,
+                                  salon=salon_name,
                                   csrf=session.setdefault("csrf", secrets.token_urlsafe(24)),
                                   **context)
 
