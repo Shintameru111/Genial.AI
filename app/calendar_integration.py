@@ -12,14 +12,14 @@ def _escape(text):
 
 def export_ics():
     rows=db.list_bookings()
-    lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Genial.AI//Salon Booking//EN","CALSCALE:GREGORIAN"]
+    lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Change A Lot//Salon Booking//EN","CALSCALE:GREGORIAN"]
     for b in rows:
         if b["status"]!="confirmed": continue
         start=datetime.fromisoformat(b["start_at"])
         end=datetime.fromisoformat(b["end_at"])
         lines += [
             "BEGIN:VEVENT",
-            f"UID:genial-booking-{b['id']}@genial.ai",
+            f"UID:genial-booking-{b['id']}@changealot",
             f"DTSTAMP:{datetime.utcnow():%Y%m%dT%H%M%SZ}",
             f"DTSTART:{start:%Y%m%dT%H%M%S}",
             f"DTEND:{end:%Y%m%dT%H%M%S}",
@@ -63,7 +63,7 @@ def sync_booking_to_google(booking_id):
     b=details["booking"]
     service=build("calendar","v3",credentials=creds)
     event={
-        "summary":f"Genial.AI - {b['customer_name']}",
+        "summary":f"Change A Lot - {b['customer_name']}",
         "description":"Services: "+", ".join(x["name"] for x in details["services"]),
         "start":{"dateTime":datetime.fromisoformat(b["start_at"]).isoformat(),"timeZone":"Asia/Jakarta"},
         "end":{"dateTime":datetime.fromisoformat(b["end_at"]).isoformat(),"timeZone":"Asia/Jakarta"},
