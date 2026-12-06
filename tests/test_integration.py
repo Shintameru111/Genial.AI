@@ -89,12 +89,25 @@ class ChangeALotIntegrationTests(unittest.TestCase):
         self.assertEqual(history["event"], "created")
         self.assertEqual(self.web.DB_PATH, self.database_path)
 
-    def test_public_homepage_shows_change_a_lot_and_service_catalog(self):
+    def test_app_opens_on_login_and_catalog_remains_public(self):
         client = self.web.app.test_client()
         response = client.get("/")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+        response = client.get("/login")
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"CHANGE A LOT", response.data)
+        self.assertIn(b"Masuk ke dashboard", response.data)
+        self.assertIn(b"RemuStudio", response.data)
+        response = client.get("/catalog")
+        self.assertEqual(response.status_code, 200)
         self.assertIn(b"Haircut", response.data)
+
+    def test_password_is_stored_as_a_hash(self):
+        with core_db.connect() as conn:
+            user = conn.execute("SELECT password_hash FROM users WHERE email=?", ("admin@example.test",)).fetchone()
+        self.assertIsNotNone(user)
+        self.assertNotEqual(user["password_hash"], "test-admin-password-123")
+        self.assertTrue(self.web.check_password_hash(user["password_hash"], "test-admin-password-123"))
 
     def test_admin_can_sign_in_and_open_dashboard(self):
         client = self.web.app.test_client()
