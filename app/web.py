@@ -357,7 +357,7 @@ def booking_ics(booking_id):
     b=get_booking_or_404(booking_id)
     start=datetime.fromisoformat(b["starts_at"]).strftime("%Y%m%dT%H%M%S")
     end=datetime.fromisoformat(b["ends_at"]).strftime("%Y%m%dT%H%M%S")
-    ics=f"BEGIN:VCALENDAR\\r\\nVERSION:2.0\\r\\nPRODID:-//Change A Lot//Salon Booking//ID\\r\\nBEGIN:VEVENT\\r\\nUID:change-a-lot-{booking_id}@changealot\\r\\nDTSTART:{start}\\r\\nDTEND:{end}\\r\\nSUMMARY:Booking salon - Change A Lot\\r\\nSTATUS:{'CANCELLED' if b['status']=='cancelled' else 'CONFIRMED'}\\r\\nEND:VEVENT\\r\\nEND:VCALENDAR\\r\\n"
+    ics=f"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Change A Lot//Salon Booking//ID\r\nBEGIN:VEVENT\r\nUID:change-a-lot-{booking_id}@changealot\r\nDTSTART:{start}\r\nDTEND:{end}\r\nSUMMARY:Booking salon - Change A Lot\r\nSTATUS:{'CANCELLED' if b['status']=='cancelled' else 'CONFIRMED'}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
     from flask import Response
     return Response(ics,mimetype="text/calendar",headers={"Content-Disposition":f"attachment; filename=change-a-lot-{booking_id}.ics"})
 
