@@ -105,6 +105,7 @@ def init_db():
         }
         for key, value in defaults.items():
             c.execute("INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)", (key, value))
+        c.execute("UPDATE settings SET value='Change A Lot' WHERE key='salon_name' AND value='Glow Beauty Salon'")
 
         # Keep existing catalog and IDs intact; seed only on a genuinely empty catalog.
         if c.execute("SELECT COUNT(*) FROM services").fetchone()[0] == 0:
