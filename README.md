@@ -10,6 +10,9 @@ Change A Lot is a salon management application for customers and salon administr
 
 ### For customers
 - Create an account and sign in.
+- Enter the app through a dedicated login screen with a cinematic Change A Lot logo reveal and “by RemuStudio” credit.
+- Customer accounts are directed to their customer dashboard; administrator accounts are directed to the admin dashboard.
+- Passwords are stored as secure one-way hashes using Werkzeug's password hashing utilities, never as plain text.
 - Browse active salon services and their prices.
 - Book one or multiple services in a single appointment.
 - Choose an appointment date and time.
@@ -21,6 +24,7 @@ Change A Lot is a salon management application for customers and salon administr
 - Download an `.ics` calendar event.
 
 ### For administrators
+- View a dashboard overview with today's confirmed bookings, registered customers, active services, and low-stock items.
 - View recent bookings.
 - Add, edit, and activate/deactivate salon services.
 - Set opening days, opening hours, and concurrent booking capacity.
@@ -29,7 +33,7 @@ Change A Lot is a salon management application for customers and salon administr
 
 ## Public project page
 
-The root `index.html` is the static landing page served by GitHub Pages. GitHub Pages only serves static files; it cannot run Flask or connect to the SQLite database. The customer booking routes become publicly usable only after the Flask backend is deployed to a Python host with persistent database storage.
+The root `index.html` is the static project landing page served by GitHub Pages. The Flask application itself opens at a login-first screen (`/` redirects to `/login`) and routes each account to its role-based dashboard. GitHub Pages only serves static files; it cannot run Flask or connect to the SQLite database. The customer booking routes become publicly usable only after the Flask backend is deployed to a Python host with persistent database storage.
 
 ## Technology
 
