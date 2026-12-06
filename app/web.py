@@ -364,8 +364,13 @@ def book():
 @login_required
 def my_bookings():
     rows=db().execute("SELECT * FROM bookings WHERE user_id=? ORDER BY created_at DESC",(session["user_id"],)).fetchall()
-    body="""<h1>Booking saya</h1>{% for b in rows %}<article class="card"><b>#{{b.id}} · {{b.status}}</b><p>{{b.starts_at}} · {{b.duration_minutes}} menit</p><div class="price">{{rupiah(b.total_price)}}</div><a class="btn secondary" href="{{url_for('booking_detail',booking_id=b.id)}}">Detail / kuitansi</a></article>{% else %}<p>Belum ada booking.</p>{% endfor %}<a class="btn" href="{{url_for('book')}}">Booking layanan</a>"""
-    return page("Booking saya",body,rows=rows)
+    upcoming=db().execute("SELECT * FROM bookings WHERE user_id=? AND status='confirmed' AND COALESCE(starts_at,start_at)>=? ORDER BY COALESCE(starts_at,start_at) LIMIT 1",(session["user_id"],now())).fetchone()
+    stats={"total":len(rows),"confirmed":sum(1 for b in rows if b["status"]=="confirmed"),"cancelled":sum(1 for b in rows if b["status"]=="cancelled")}
+    body="""<section class="dash-heading"><div><div class="eyebrow">YOUR PERSONAL SPACE</div><h1>Dashboard pelanggan</h1><p>Selamat datang kembali, {{customer_name}}. Semua reservasi kamu ada di sini.</p></div><a class="btn" href="{{url_for('book')}}">+ Booking layanan</a></section>
+    <section class="dash-stats customer-stats"><article class="stat-card"><span>Total booking</span><strong>{{stats.total}}</strong><small>Seluruh reservasi</small></article><article class="stat-card"><span>Terkonfirmasi</span><strong>{{stats.confirmed}}</strong><small>Booking aktif</small></article><article class="stat-card"><span>Dibatalkan</span><strong>{{stats.cancelled}}</strong><small>Riwayat pembatalan</small></article></section>
+    {% if upcoming %}<div class="panel"><div class="eyebrow">YOUR NEXT VISIT</div><h2>Jadwal berikutnya</h2><p><strong>{{upcoming.starts_at}}</strong> · {{upcoming.duration_minutes}} menit</p><div class="price">{{rupiah(upcoming.total_price)}}</div><a class="btn secondary" href="{{url_for('booking_detail',booking_id=upcoming.id)}}">Lihat detail reservasi</a></div>{% endif %}
+    <div class="panel"><div class="dash-table-head"><div><div class="eyebrow">BOOKING HISTORY</div><h2>Riwayat reservasi</h2></div></div>{% for b in rows %}<article class="card"><b>#{{b.id}} · {{b.status|title}}</b><p>{{b.starts_at}} · {{b.duration_minutes}} menit</p><div class="price">{{rupiah(b.total_price)}}</div><a class="btn secondary" href="{{url_for('booking_detail',booking_id=b.id)}}">Detail / kuitansi</a></article>{% else %}<p>Belum ada booking. Mulai dengan memilih layanan yang kamu inginkan.</p>{% endfor %}</div>"""
+    return page("Dashboard pelanggan",body,rows=rows,stats=stats,upcoming=upcoming,customer_name=current_user()["name"])
 
 def get_booking_or_404(booking_id):
     b=db().execute("SELECT b.*,COALESCE(u.name,b.customer_name) customer_name,u.email FROM bookings b LEFT JOIN users u ON u.id=b.user_id WHERE b.id=?",(booking_id,)).fetchone()
