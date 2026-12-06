@@ -25,8 +25,12 @@ ROOT_DIR = APP_DIR.parent
 DB_PATH = core_db.DB_PATH
 
 app = Flask(__name__)
-app.secret_key = os.getenv("CHANGE_A_LOT_SECRET", "change-a-lot-dev-secret-change-before-deploy")
-app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+app.secret_key = os.getenv("CHANGE_A_LOT_SECRET") or secrets.token_hex(32)
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.getenv("CHANGE_A_LOT_COOKIE_SECURE", "0") == "1",
+)
 
 SCHEMA = """
 PRAGMA foreign_keys = ON;
@@ -172,7 +176,7 @@ footer{text-align:center;color:var(--muted);padding:30px;font-size:12px}
 @media(max-width:620px){header{align-items:flex-start;flex-direction:column}main{margin:20px auto}table{display:block;overflow:auto}}
 @media print{header,footer,.no-print{display:none!important}body{background:#fff}.card,.panel{border:0}}
 </style></head><body><header><a class="brand" href="{{ url_for('home') }}">{{ salon }}</a><nav>
-<a href="{{ url_for('home') }}">Layanan</a>{% if user %}<a href="{{ url_for('my_bookings') }}">Booking saya</a>{% if user.role=='admin' %}<a href="{{ url_for('admin') }}">Admin</a><a href="{{ url_for('services_admin') }}">Layanan</a><a href="{{ url_for('inventory_admin') }}">Inventaris</a><a href="{{ url_for('settings_admin') }}">Pengaturan</a>{% endif %}<a href="{{ url_for('logout') }}">Keluar</a>{% else %}<a href="{{ url_for('login') }}">Masuk</a><a href="{{ url_for('register') }}">Daftar</a>{% endif %}
+<a href="{{ url_for('home') }}">Layanan</a>{% if user %}<a href="{{ url_for('my_bookings') }}">Booking saya</a>{% if user.role=='admin' %}<a href="{{ url_for('admin') }}">Admin</a><a href="{{ url_for('services_admin') }}">Layanan</a><a href="{{ url_for('inventory_admin') }}">Inventaris</a><a href="{{ url_for('settings_admin') }}">Pengaturan</a>{% endif %}<form class="inline" method="post" action="{{ url_for('logout') }}"><input type="hidden" name="_csrf" value="{{csrf_token}}"><button class="secondary">Keluar</button></form>{% else %}<a href="{{ url_for('login') }}">Masuk</a><a href="{{ url_for('register') }}">Daftar</a>{% endif %}
 </nav></header><main>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="notice">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}</main><footer>© {{ salon }} · Salon booking & management</footer></body></html>"""
 
 HOME = """<section class="hero"><div class="eyebrow">Salon appointment, made simple</div><h1>Rawat diri. Atur waktu.<br>Dengan lebih mudah.</h1><p>Pilih layanan, tentukan jadwal, dan kelola reservasi dalam satu tempat.</p></section>
@@ -216,7 +220,8 @@ def login():
     body = """<div class="panel"><h1>Masuk</h1><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token}}"><label>Email</label><input type="email" name="email" required><label>Kata sandi</label><input type="password" name="password" required><div class="actions"><button>Masuk</button></div></form></div>"""
     return page("Masuk", body)
 
-@app.get("/logout")
+@app.post("/logout")
+@login_required
 def logout():
     session.clear()
     return redirect(url_for("home"))
@@ -310,14 +315,13 @@ def book():
            end.isoformat(timespec="minutes"),start.isoformat(timespec="minutes"),
            end.isoformat(timespec="minutes"),duration,total,request.form.get("notes","").strip(),now()))
         bid=cur.lastrowid
-        cursor=start
+        # Reserve each selected service for the complete customer-selected appointment window.
+        # This keeps service-capacity checks consistent with the adjustable booking duration.
         for service in chosen:
-            service_end=cursor+timedelta(minutes=service["duration_minutes"])
             db().execute("""INSERT INTO booking_services(booking_id,service_id,start_at,end_at,price,
               duration_minutes,service_name) VALUES(?,?,?,?,?,?,?)""",
-              (bid,service["id"],cursor.isoformat(timespec="minutes"),service_end.isoformat(timespec="minutes"),
+              (bid,service["id"],start.isoformat(timespec="minutes"),end.isoformat(timespec="minutes"),
                service["price"],service["duration_minutes"],service["name"]))
-            cursor=service_end
         db().execute("""INSERT INTO booking_history(booking_id,action,details,created_at,actor_id,event)
           VALUES(?,?,?,?,?,?)""",
           (bid,"created","Booking dibuat oleh pelanggan",now(),session["user_id"],"created"))
@@ -375,8 +379,8 @@ def receipt(booking_id):
 @login_required
 def booking_ics(booking_id):
     b=get_booking_or_404(booking_id)
-    start=datetime.fromisoformat(b["starts_at"]).strftime("%Y%m%dT%H%M%S")
-    end=datetime.fromisoformat(b["ends_at"]).strftime("%Y%m%dT%H%M%S")
+    start=datetime.fromisoformat(b["starts_at"] or b["start_at"]).strftime("%Y%m%dT%H%M%S")
+    end=datetime.fromisoformat(b["ends_at"] or b["end_at"]).strftime("%Y%m%dT%H%M%S")
     ics=f"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Change A Lot//Salon Booking//ID\r\nBEGIN:VEVENT\r\nUID:change-a-lot-{booking_id}@changealot\r\nDTSTART:{start}\r\nDTEND:{end}\r\nSUMMARY:Booking salon - Change A Lot\r\nSTATUS:{'CANCELLED' if b['status']=='cancelled' else 'CONFIRMED'}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
     from flask import Response
     return Response(ics,mimetype="text/calendar",headers={"Content-Disposition":f"attachment; filename=change-a-lot-{booking_id}.ics"})
