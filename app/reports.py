@@ -30,6 +30,6 @@ def export_excel(start_date=None,end_date=None):
         ws.column_dimensions[get_column_letter(col[0].column)].width=min(width,42)
     ws.freeze_panes="A2"
     ws.auto_filter.ref=ws.dimensions
-    path=EXPORT_DIR/"genial_booking_report.xlsx"
+    path=EXPORT_DIR/"change_a_lot_booking_report.xlsx"
     wb.save(path)
     return path
