@@ -32,43 +32,7 @@ app.config.update(
     SESSION_COOKIE_SECURE=os.getenv("CHANGE_A_LOT_COOKIE_SECURE", "0") == "1",
 )
 
-SCHEMA = """
-PRAGMA foreign_keys = ON;
-CREATE TABLE IF NOT EXISTS users (
- id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
- password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'customer', created_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS services (
- id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, description TEXT DEFAULT '',
- price INTEGER NOT NULL DEFAULT 0, duration_minutes INTEGER NOT NULL DEFAULT 30,
- capacity INTEGER NOT NULL DEFAULT 1, active INTEGER NOT NULL DEFAULT 1
-);
-CREATE TABLE IF NOT EXISTS bookings (
- id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id),
- starts_at TEXT NOT NULL, ends_at TEXT NOT NULL, duration_minutes INTEGER NOT NULL,
- total_price INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'confirmed',
- notes TEXT DEFAULT '', created_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS booking_services (
- booking_id INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
- service_id INTEGER NOT NULL REFERENCES services(id), service_name TEXT NOT NULL,
- price INTEGER NOT NULL, duration_minutes INTEGER NOT NULL,
- PRIMARY KEY (booking_id, service_id)
-);
-CREATE TABLE IF NOT EXISTS booking_history (
- id INTEGER PRIMARY KEY AUTOINCREMENT, booking_id INTEGER NOT NULL REFERENCES bookings(id),
- actor_id INTEGER REFERENCES users(id), event TEXT NOT NULL, details TEXT DEFAULT '',
- created_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS inventory (
- id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, sku TEXT DEFAULT '',
- quantity REAL NOT NULL DEFAULT 0, unit TEXT NOT NULL DEFAULT 'pcs',
- min_quantity REAL NOT NULL DEFAULT 0, updated_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_bookings_start ON bookings(starts_at, ends_at, status);
-"""
-
+# The canonical schema and all migrations live in app/database.py.
 def db():
     if "db" not in g:
         g.db = sqlite3.connect(DB_PATH)
@@ -87,14 +51,6 @@ def init_db():
     core_db.init_db()
     conn = sqlite3.connect(DB_PATH)
     conn.execute("PRAGMA foreign_keys=ON")
-    conn.executescript(SCHEMA)
-    defaults = {
-        "opening_time": "09:00", "closing_time": "21:00",
-        "open_days": "0,1,2,3,4,5,6", "max_concurrent": "3",
-        "salon_name": "Change A Lot"
-    }
-    for key, value in defaults.items():
-        conn.execute("INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)", (key, value))
     admin_email = os.getenv("CHANGE_A_LOT_ADMIN_EMAIL")
     admin_password = os.getenv("CHANGE_A_LOT_ADMIN_PASSWORD")
     if admin_email and admin_password:
