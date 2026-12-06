@@ -131,6 +131,10 @@ button:hover,.btn:hover{transform:translateY(-1px);background:#3d4a3a}.btn.secon
 table{width:100%;border-collapse:collapse;background:white;border-radius:12px;overflow:hidden}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);background:#f7f8f3}
 .notice{padding:13px 16px;background:#edf0e8;border:1px solid #dfe5d7;border-radius:12px;margin:12px 0;color:#384333}.danger{color:#9b342d}.inline{display:inline}.check{display:flex;gap:10px;align-items:center}.check input{width:auto;accent-color:var(--olive)}
 footer{text-align:center;color:var(--muted);padding:32px;font-size:12px;border-top:1px solid var(--line)}
+.dash-heading{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:10px 0 25px}.dash-heading h1{margin:8px 0}.dash-heading p{margin:0}.dash-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}.stat-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 8px 24px #20251f08}.stat-card span,.stat-card small{display:block;color:var(--muted);font-size:12px}.stat-card strong{display:block;font-size:34px;line-height:1.2;margin:12px 0 7px;letter-spacing:-.04em}.dash-shortcuts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}.shortcut{display:block;background:var(--soft);border:1px solid #e0e5d9;border-radius:14px;padding:17px 19px;text-decoration:none;color:var(--ink)}.shortcut b,.shortcut span{display:block}.shortcut span{font-size:12px;color:var(--muted);margin-top:5px}.dash-table-head{display:flex;justify-content:space-between;align-items:end;margin-bottom:14px}.dash-table-head h2{margin:5px 0 0}
+@media(max-width:850px){.dash-stats{grid-template-columns:repeat(2,1fr)}.dash-shortcuts{grid-template-columns:1fr}}
+@media(max-width:600px){.dash-heading{align-items:flex-start;flex-direction:column}.dash-table-head{align-items:flex-start;flex-direction:column;gap:5px}}
+
 @media(max-width:680px){header{align-items:flex-start;flex-direction:column;gap:12px}nav{gap:12px}main{margin:18px auto 44px;padding:0 15px}.hero{padding:34px 23px;border-radius:18px}.hero:after{opacity:.4}table{display:block;overflow:auto}}
 
 /* Cinematic brand reveal and role-based sign-in */
@@ -198,7 +202,7 @@ def register():
                              (name,email,generate_password_hash(password),"customer",now()))
                 db().commit()
                 session["user_id"] = db().execute("SELECT id FROM users WHERE email=?", (email,)).fetchone()["id"]
-                return redirect(url_for("book"))
+                return redirect(url_for("dashboard"))
             except sqlite3.IntegrityError:
                 flash("Email sudah terdaftar.")
     body = """<div class="panel"><h1>Buat akun</h1><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token}}"><label>Nama</label><input name="name" required><label>Email</label><input type="email" name="email" required><label>Kata sandi (min. 8 karakter)</label><input type="password" name="password" minlength="8" required><div class="actions"><button>Daftar</button></div></form></div>"""
@@ -409,9 +413,24 @@ def booking_ics(booking_id):
 @app.get("/admin")
 @admin_required
 def admin():
+    today = date.today().isoformat()
+    stats = {
+        "today": db().execute("SELECT COUNT(*) FROM bookings WHERE date(COALESCE(starts_at,start_at))=? AND status='confirmed'", (today,)).fetchone()[0],
+        "customers": db().execute("SELECT COUNT(*) FROM users WHERE role='customer'").fetchone()[0],
+        "services": db().execute("SELECT COUNT(*) FROM services WHERE active=1").fetchone()[0],
+        "low_stock": db().execute("SELECT COUNT(*) FROM inventory WHERE quantity<=min_quantity").fetchone()[0],
+    }
     rows=db().execute("SELECT b.*,COALESCE(u.name,b.customer_name) customer_name FROM bookings b LEFT JOIN users u ON u.id=b.user_id ORDER BY COALESCE(starts_at,start_at) DESC LIMIT 100").fetchall()
-    body="""<h1>Dashboard admin</h1><div class="actions"><a class="btn" href="{{url_for('services_admin')}}">Kelola layanan</a><a class="btn secondary" href="{{url_for('inventory_admin')}}">Inventaris</a><a class="btn secondary" href="{{url_for('export_excel')}}">Ekspor Excel</a></div><div class="panel"><h2>Booking terbaru</h2><table><tr><th>No.</th><th>Pelanggan</th><th>Jadwal</th><th>Status</th><th>Total</th></tr>{% for b in rows %}<tr><td><a href="{{url_for('booking_detail',booking_id=b.id)}}">#{{b.id}}</a></td><td>{{b.customer_name}}</td><td>{{b.starts_at}}</td><td>{{b.status}}</td><td>{{rupiah(b.total_price)}}</td></tr>{% endfor %}</table></div>"""
-    return page("Admin",body,rows=rows)
+    body="""<section class="dash-heading"><div><div class="eyebrow">SALON CONTROL CENTER</div><h1>Dashboard admin</h1><p>Ringkasan operasional salon hari ini.</p></div><a class="btn" href="{{url_for('export_excel')}}">Unduh laporan Excel</a></section>
+    <section class="dash-stats">
+      <article class="stat-card"><span>Booking hari ini</span><strong>{{stats.today}}</strong><small>Reservasi terkonfirmasi</small></article>
+      <article class="stat-card"><span>Total pelanggan</span><strong>{{stats.customers}}</strong><small>Akun pelanggan terdaftar</small></article>
+      <article class="stat-card"><span>Layanan aktif</span><strong>{{stats.services}}</strong><small>Tersedia di katalog</small></article>
+      <article class="stat-card"><span>Stok perlu dicek</span><strong>{{stats.low_stock}}</strong><small>Item mencapai batas minimum</small></article>
+    </section>
+    <section class="dash-shortcuts"><a class="shortcut" href="{{url_for('services_admin')}}"><b>Kelola layanan</b><span>Harga, durasi, kapasitas →</span></a><a class="shortcut" href="{{url_for('inventory_admin')}}"><b>Inventaris</b><span>Jumlah stok dan batas minimum →</span></a><a class="shortcut" href="{{url_for('settings_admin')}}"><b>Operasional</b><span>Jam buka dan kapasitas →</span></a></section>
+    <div class="panel"><div class="dash-table-head"><div><div class="eyebrow">RECENT ACTIVITY</div><h2>Booking terbaru</h2></div><span class="muted">Maksimal 100 data</span></div><table><tr><th>No.</th><th>Pelanggan</th><th>Jadwal</th><th>Status</th><th>Total</th></tr>{% for b in rows %}<tr><td><a href="{{url_for('booking_detail',booking_id=b.id)}}">#{{b.id}}</a></td><td>{{b.customer_name}}</td><td>{{b.starts_at}}</td><td>{{b.status}}</td><td>{{rupiah(b.total_price)}}</td></tr>{% else %}<tr><td colspan="5">Belum ada booking.</td></tr>{% endfor %}</table></div>"""
+    return page("Dashboard admin",body,rows=rows,stats=stats)
 
 @app.route("/admin/services",methods=["GET","POST"])
 @admin_required
