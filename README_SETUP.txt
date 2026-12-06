@@ -23,14 +23,19 @@ QUICK START
 6. Open http://127.0.0.1:5000
 
 On macOS/Linux, use export instead of PowerShell's $env: syntax.
-The first web launch creates the admin account only if the configured email does not
-already exist. Existing records and the existing service catalog are retained.
+Before the first web launch on an existing installation, stop the app and make a backup
+copy of data/genial.db. The web startup performs an in-place migration. It creates the
+admin account only if the configured email does not already exist. Existing records and
+the existing service catalog are retained.
 
 RUN THE ORIGINAL TERMINAL INTERFACE
    python app/main.py
 
 Both interfaces share the same service catalog, bookings, operational settings, and
-booking history. Do not delete data/genial.db when updating the application.
+booking history when they run against the same installation/database file. A separately
+deployed online instance has its own database unless you deliberately configure shared
+persistent storage; local and online database files do not synchronize automatically.
+Do not delete data/genial.db when updating the application.
 
 WEB FEATURES
 - Customer registration and login; customers can access only their own web bookings.
