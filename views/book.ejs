@@ -1,0 +1,29 @@
+<%- include('partials/header') %>
+<div class="panel">
+  <h1>Booking layanan</h1>
+  <p>Pilih satu atau beberapa layanan. Durasi dapat disesuaikan sebelum konfirmasi.</p>
+  <form method="post" action="/book">
+    <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+    <% services.forEach(function(s) { %>
+      <label class="check">
+        <input type="checkbox" name="service_ids" value="<%= s.id %>" data-duration="<%= s.durationMinutes %>" data-price="<%= s.price %>">
+        <span><b><%= s.name %></b> · <%= rupiah(s.price) %> · <%= s.durationMinutes %> menit</span>
+      </label>
+    <% }); %>
+    <label>Tanggal dan waktu mulai</label>
+    <input type="datetime-local" name="starts_at" required>
+    <label>Durasi total (menit) — default mengikuti layanan yang dipilih</label>
+    <input id="duration" type="number" name="duration_minutes" min="15" max="480" required>
+    <label>Catatan (opsional)</label>
+    <textarea name="notes" placeholder="Contoh: preferensi stylist atau catatan layanan"></textarea>
+    <div class="notice">Total harga mengikuti harga layanan. Penyesuaian durasi tidak mengubah harga.</div>
+    <div class="actions"><button>Konfirmasi booking</button></div>
+  </form>
+</div>
+<script>
+const checks=[...document.querySelectorAll('[name=service_ids]')],d=document.getElementById('duration');
+function calc(){let n=checks.filter(x=>x.checked).reduce((a,x)=>a+Number(x.dataset.duration),0);d.value=n||'';}
+checks.forEach(x=>x.addEventListener('change',calc));
+calc();
+</script>
+<%- include('partials/footer') %>

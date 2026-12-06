@@ -1,0 +1,35 @@
+<%- include('partials/header') %>
+<section class="hero">
+  <div class="eyebrow">CHANGE A LOT · SALON EXPERIENCE</div>
+  <h1>Waktunya merawat diri,<br>dengan cara yang lebih mudah.</h1>
+  <p>Pilih perawatan yang kamu butuhkan, tentukan waktu kunjungan, dan simpan semua reservasi dalam satu tempat.</p>
+  <div class="actions">
+    <a class="btn" href="/book">Buat reservasi</a>
+    <a class="btn secondary" href="#layanan">Jelajahi layanan</a>
+  </div>
+</section>
+<section id="layanan">
+  <div class="eyebrow">Pilihan perawatan</div>
+  <h2 style="margin-top:8px">Temukan layanan yang tepat</h2>
+  <p class="muted">Harga dan durasi ditampilkan sesuai katalog salon.</p>
+  <div class="grid">
+    <% if (services.length) { %>
+      <% services.forEach(function(s) { %>
+        <article class="card">
+          <div class="eyebrow"><%= s.durationMinutes %> menit</div>
+          <h2><%= s.name %></h2>
+          <p><%= s.description || 'Perawatan tersedia di Change A Lot.' %></p>
+          <div class="price"><%= rupiah(s.price) %></div>
+        </article>
+      <% }); %>
+    <% } else { %>
+      <p>Belum ada layanan aktif. Silakan hubungi salon.</p>
+    <% } %>
+  </div>
+</section>
+<section class="grid" style="margin-top:34px">
+  <article class="card"><div class="eyebrow">01 · Pilih</div><h2>Tentukan perawatan</h2><p>Pilih satu atau beberapa layanan sesuai kebutuhanmu.</p></article>
+  <article class="card"><div class="eyebrow">02 · Jadwalkan</div><h2>Pilih waktu kunjungan</h2><p>Periksa jadwal dan kapasitas sebelum reservasi dikonfirmasi.</p></article>
+  <article class="card"><div class="eyebrow">03 · Kelola</div><h2>Simpan detail reservasi</h2><p>Lihat riwayat, cetak kuitansi, dan unduh jadwal kalender.</p></article>
+</section>
+<%- include('partials/footer') %>

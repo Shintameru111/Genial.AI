@@ -1,0 +1,17 @@
+<%- include('partials/header') %>
+<div class="panel">
+  <h1>Jam operasional &amp; kapasitas</h1>
+  <form method="post" action="/admin/settings">
+    <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+    <label>Buka</label><input type="time" name="opening_time" step="900" value="<%= opening %>">
+    <label>Tutup</label><input type="time" name="closing_time" step="900" value="<%= closing %>">
+    <label>Hari operasional</label>
+    <% const dayNames = [[0,'Senin'],[1,'Selasa'],[2,'Rabu'],[3,'Kamis'],[4,'Jumat'],[5,'Sabtu'],[6,'Minggu']]; %>
+    <% dayNames.forEach(function(pair) { %>
+      <label class="check"><input type="checkbox" name="open_days" value="<%= pair[0] %>" <%= days.includes(pair[0]) ? 'checked' : '' %>><%= pair[1] %></label>
+    <% }); %>
+    <label>Kapasitas booking bersamaan</label><input type="number" min="1" name="max_concurrent" value="<%= capacity %>">
+    <button>Simpan</button>
+  </form>
+</div>
+<%- include('partials/footer') %>

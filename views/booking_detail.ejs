@@ -1,0 +1,31 @@
+<%- include('partials/header') %>
+<div class="panel">
+  <div class="eyebrow">Booking #<%= b.id %></div>
+  <h1><%= b.status.charAt(0).toUpperCase() + b.status.slice(1) %></h1>
+  <p><%= b.customerName %> · <%= b.startsAt %></p>
+  <h2>Layanan</h2>
+  <% items.forEach(function(s) { %>
+    <p><%= s.serviceName %> — <%= rupiah(s.price) %> (<%= s.durationMinutes %> menit)</p>
+  <% }); %>
+  <hr>
+  <p>Durasi booking: <%= b.durationMinutes %> menit</p>
+  <div class="price">Total <%= rupiah(b.totalPrice) %></div>
+  <p><%= b.notes %></p>
+  <div class="actions">
+    <a class="btn secondary" href="/booking/<%= b.id %>/receipt">Cetak kuitansi</a>
+    <a class="btn secondary" href="/booking/<%= b.id %>/calendar.ics" data-no-splash="true">Unduh kalender (.ics)</a>
+    <% if (b.status === 'confirmed') { %>
+      <form class="inline no-print" method="post" action="/booking/<%= b.id %>" onsubmit="return confirm('Batalkan booking ini?')">
+        <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+        <button class="secondary">Batalkan booking</button>
+      </form>
+    <% } %>
+  </div>
+</div>
+<div class="panel">
+  <h2>Riwayat</h2>
+  <% history.forEach(function(h) { %>
+    <p><%= h.createdAt %> · <%= h.event %> · <%= h.actor || 'System' %></p>
+  <% }); %>
+</div>
+<%- include('partials/footer') %>

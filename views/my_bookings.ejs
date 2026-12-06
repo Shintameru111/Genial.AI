@@ -1,0 +1,41 @@
+<%- include('partials/header') %>
+<section class="dash-heading">
+  <div>
+    <div class="eyebrow">YOUR PERSONAL SPACE</div>
+    <h1>Dashboard pelanggan</h1>
+    <p>Selamat datang kembali, <%= customerName %>. Semua reservasi kamu ada di sini.</p>
+  </div>
+  <a class="btn" href="/book">+ Booking layanan</a>
+</section>
+<section class="dash-stats customer-stats">
+  <article class="stat-card"><span>Total booking</span><strong><%= stats.total %></strong><small>Seluruh reservasi</small></article>
+  <article class="stat-card"><span>Terkonfirmasi</span><strong><%= stats.confirmed %></strong><small>Booking aktif</small></article>
+  <article class="stat-card"><span>Dibatalkan</span><strong><%= stats.cancelled %></strong><small>Riwayat pembatalan</small></article>
+</section>
+<% if (upcoming) { %>
+  <div class="panel">
+    <div class="eyebrow">YOUR NEXT VISIT</div>
+    <h2>Jadwal berikutnya</h2>
+    <p><strong><%= upcoming.startsAt %></strong> · <%= upcoming.durationMinutes %> menit</p>
+    <div class="price"><%= rupiah(upcoming.totalPrice) %></div>
+    <a class="btn secondary" href="/booking/<%= upcoming.id %>">Lihat detail reservasi</a>
+  </div>
+<% } %>
+<div class="panel">
+  <div class="dash-table-head">
+    <div><div class="eyebrow">BOOKING HISTORY</div><h2>Riwayat reservasi</h2></div>
+  </div>
+  <% if (rows.length) { %>
+    <% rows.forEach(function(b) { %>
+      <article class="card">
+        <b>#<%= b.id %> · <%= b.status.charAt(0).toUpperCase() + b.status.slice(1) %></b>
+        <p><%= b.startsAt %> · <%= b.durationMinutes %> menit</p>
+        <div class="price"><%= rupiah(b.totalPrice) %></div>
+        <a class="btn secondary" href="/booking/<%= b.id %>">Detail / kuitansi</a>
+      </article>
+    <% }); %>
+  <% } else { %>
+    <p>Belum ada booking. Mulai dengan memilih layanan yang kamu inginkan.</p>
+  <% } %>
+</div>
+<%- include('partials/footer') %>

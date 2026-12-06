@@ -1,0 +1,28 @@
+<%- include('partials/header') %>
+<section class="auth-shell">
+  <div class="auth-brand-stage" aria-label="Change A Lot, by RemuStudio">
+    <div class="auth-brand-mark">CHANGE <span>A LOT</span></div>
+    <div class="auth-brand-by">by <strong>RemuStudio</strong></div>
+  </div>
+  <div class="auth-card">
+    <div class="eyebrow">WELCOME BACK</div>
+    <h1>Masuk ke dashboard</h1>
+    <p class="auth-copy">Kelola reservasi dan aktivitas salon dalam satu ruang.</p>
+    <% if (messages && messages.length) { %>
+      <% messages.forEach(function(m) { %><div class="notice"><%= m %></div><% }); %>
+    <% } %>
+    <form method="post" action="/login" autocomplete="on">
+      <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+      <label for="login-email">Email</label>
+      <input id="login-email" type="email" name="email" placeholder="nama@email.com" autocomplete="username" required>
+      <label for="login-password">Kata sandi</label>
+      <input id="login-password" type="password" name="password" placeholder="Masukkan kata sandi" autocomplete="current-password" required>
+      <button class="auth-submit" type="submit">Masuk ke dashboard <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="auth-register">Belum punya akun? <a href="/register">Buat akun pelanggan</a></p>
+    <p class="auth-register" style="margin-top:8px"><a href="/catalog">Lihat katalog layanan</a></p>
+    <div class="auth-security"><span aria-hidden="true">●</span> Kata sandi disimpan menggunakan hashing, bukan teks biasa.</div>
+  </div>
+  <div class="auth-footer">CHANGE A LOT · SALON MANAGEMENT</div>
+</section>
+<%- include('partials/footer') %>

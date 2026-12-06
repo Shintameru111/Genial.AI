@@ -1,0 +1,16 @@
+<%- include('partials/header') %>
+<div class="panel">
+  <div class="eyebrow"><%= salon %></div>
+  <h1>Kuitansi booking</h1>
+  <p>No. #<%= b.id %> · <%= b.createdAt %></p>
+  <p>Pelanggan: <%= b.customerName %></p>
+  <p>Jadwal: <%= b.startsAt %></p>
+  <hr>
+  <% items.forEach(function(s) { %>
+    <p><%= s.serviceName %> — <%= rupiah(s.price) %></p>
+  <% }); %>
+  <h2>Total: <%= rupiah(b.totalPrice) %></h2>
+  <p>Status: <%= b.status %></p>
+  <button class="no-print" onclick="window.print()">Cetak / Simpan PDF</button>
+</div>
+<%- include('partials/footer') %>

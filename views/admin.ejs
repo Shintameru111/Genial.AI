@@ -1,0 +1,43 @@
+<%- include('partials/header') %>
+<section class="dash-heading">
+  <div>
+    <div class="eyebrow">SALON CONTROL CENTER</div>
+    <h1>Dashboard admin</h1>
+    <p>Ringkasan operasional salon hari ini.</p>
+  </div>
+  <a class="btn" href="/admin/export.xlsx" data-no-splash="true">Unduh laporan Excel</a>
+</section>
+<section class="dash-stats">
+  <article class="stat-card"><span>Booking hari ini</span><strong><%= stats.today %></strong><small>Reservasi terkonfirmasi</small></article>
+  <article class="stat-card"><span>Total pelanggan</span><strong><%= stats.customers %></strong><small>Akun pelanggan terdaftar</small></article>
+  <article class="stat-card"><span>Layanan aktif</span><strong><%= stats.services %></strong><small>Tersedia di katalog</small></article>
+  <article class="stat-card"><span>Stok perlu dicek</span><strong><%= stats.lowStock %></strong><small>Item mencapai batas minimum</small></article>
+</section>
+<section class="dash-shortcuts">
+  <a class="shortcut" href="/admin/services"><b>Kelola layanan</b><span>Harga, durasi, kapasitas →</span></a>
+  <a class="shortcut" href="/admin/inventory"><b>Inventaris</b><span>Jumlah stok dan batas minimum →</span></a>
+  <a class="shortcut" href="/admin/settings"><b>Operasional</b><span>Jam buka dan kapasitas →</span></a>
+</section>
+<div class="panel">
+  <div class="dash-table-head">
+    <div><div class="eyebrow">RECENT ACTIVITY</div><h2>Booking terbaru</h2></div>
+    <span class="muted">Maksimal 100 data</span>
+  </div>
+  <table>
+    <tr><th>No.</th><th>Pelanggan</th><th>Jadwal</th><th>Status</th><th>Total</th></tr>
+    <% if (rows.length) { %>
+      <% rows.forEach(function(b) { %>
+        <tr>
+          <td><a href="/booking/<%= b.id %>">#<%= b.id %></a></td>
+          <td><%= b.customerName %></td>
+          <td><%= b.startsAt %></td>
+          <td><%= b.status %></td>
+          <td><%= rupiah(b.totalPrice) %></td>
+        </tr>
+      <% }); %>
+    <% } else { %>
+      <tr><td colspan="5">Belum ada booking.</td></tr>
+    <% } %>
+  </table>
+</div>
+<%- include('partials/footer') %>

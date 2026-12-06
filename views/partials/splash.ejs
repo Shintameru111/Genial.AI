@@ -1,0 +1,94 @@
+<style>
+#cal-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 18%,#394333 0%,#20251f 42%,#141713 100%);color:#f6f4ed;opacity:1;visibility:visible;transition:opacity .42s cubic-bezier(.22,1,.36,1),visibility .42s ease}
+#cal-splash:before{content:"";position:absolute;width:min(78vw,680px);height:min(78vw,680px);border:1px solid #ffffff0d;border-radius:50%;top:-34%;left:50%;transform:translateX(-50%);box-shadow:0 0 0 65px #ffffff05,0 0 0 130px #ffffff03;pointer-events:none}
+#cal-splash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.cal-splash-inner{position:relative;text-align:center;animation:calSplashPop .55s cubic-bezier(.2,.7,.2,1) both}
+.cal-splash-logo{font-size:clamp(28px,5.5vw,44px);font-weight:900;letter-spacing:.16em;color:#f6f4ed;text-shadow:0 0 28px #d4dfc338}
+.cal-splash-logo span{color:#c59a7c}
+.cal-splash-by{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#aeb4a7;margin-top:8px}
+.cal-splash-by strong{color:#e5c3aa;font-weight:700}
+.cal-splash-bar{width:148px;height:2px;margin:22px auto 12px;border-radius:999px;background:#ffffff1a;overflow:hidden}
+.cal-splash-fill{width:100%;height:100%;background:linear-gradient(90deg,#a46b4e,#e5c3aa);transform-origin:left center;animation:calSplashSweep .65s cubic-bezier(.4,0,.2,1) both}
+.cal-splash-label{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#8e9689}
+@keyframes calSplashPop{0%{opacity:0;transform:scale(.93);filter:blur(8px)}100%{opacity:1;transform:scale(1);filter:blur(0)}}
+@keyframes calSplashSweep{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){#cal-splash,.cal-splash-inner,.cal-splash-fill{animation:none;transition-duration:.1s}}
+</style>
+<div id="cal-splash" aria-hidden="true">
+  <div class="cal-splash-inner">
+    <div class="cal-splash-logo">CHANGE <span>A LOT</span></div>
+    <div class="cal-splash-by">by <strong>RemuStudio</strong></div>
+    <div class="cal-splash-bar"><div class="cal-splash-fill"></div></div>
+    <div class="cal-splash-label">Memuat pengalaman Anda</div>
+  </div>
+</div>
+<script>
+(function(){
+  var splash = document.getElementById("cal-splash");
+  if (!splash) return;
+  var minDelay = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 120 : 620;
+  var startTime = Date.now();
+  var hideTimer = null;
+
+  function hideSplash() {
+    var elapsed = Date.now() - startTime;
+    var wait = Math.max(0, minDelay - elapsed);
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(function() {
+      splash.classList.add("is-hidden");
+    }, wait);
+  }
+
+  function showSplash() {
+    clearTimeout(hideTimer);
+    startTime = Date.now();
+    var fill = splash.querySelector(".cal-splash-fill");
+    if (fill) {
+      fill.style.animation = "none";
+      void fill.offsetWidth;
+      fill.style.animation = "";
+    }
+    splash.classList.remove("is-hidden");
+  }
+
+  if (document.readyState === "complete") {
+    hideSplash();
+  } else {
+    window.addEventListener("load", hideSplash);
+    setTimeout(hideSplash, 1400);
+  }
+
+  window.addEventListener("pageshow", function(e) {
+    if (e.persisted) {
+      splash.classList.add("is-hidden");
+    }
+  });
+
+  document.addEventListener("click", function(e) {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    var link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (!link) return;
+    if (link.hasAttribute("data-no-splash") || link.hasAttribute("download")) return;
+    if (link.target && link.target !== "_self") return;
+    var href = link.getAttribute("href") || "";
+    if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:") || href.startsWith("javascript:")) return;
+    if (/\.(xlsx|ics|pdf|csv)(\?|$)/i.test(href)) return;
+    try {
+      var targetUrl = new URL(link.href, window.location.href);
+      if (targetUrl.origin !== window.location.origin) return;
+      if (targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search && targetUrl.hash) return;
+    } catch (_) {
+      return;
+    }
+    showSplash();
+  });
+
+  document.addEventListener("submit", function(e) {
+    var form = e.target;
+    if (!form || (form.hasAttribute && form.hasAttribute("data-no-splash"))) return;
+    setTimeout(function() {
+      if (!e.defaultPrevented) showSplash();
+    }, 0);
+  });
+})();
+</script>
