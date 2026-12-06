@@ -118,7 +118,7 @@ def main():
     db.init_db()
     while True:
         print("\n================================")
-        print("       GENIAL.AI")
+        print("       CHANGE A LOT")
         print("  Salon Booking Management")
         print("================================")
         print("1. Customer booking")
@@ -128,7 +128,7 @@ def main():
         if choice=="1": make_booking()
         elif choice=="2": admin_menu()
         elif choice=="3":
-            print("Terima kasih telah menggunakan Genial.AI!")
+            print("Terima kasih telah menggunakan Change A Lot!")
             break
         else: print("Pilihan tidak valid.")
 
