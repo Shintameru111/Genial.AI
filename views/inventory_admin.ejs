@@ -1,40 +1,64 @@
 <%- include('partials/header') %>
-<h1>Inventaris salon</h1>
+<section class="dash-heading">
+  <div>
+    <div class="eyebrow">JALUR ADMIN · INVENTORI</div>
+    <h1>Manajemen Inventori Salon</h1>
+    <p>Tambah barang baru, perbarui detail &amp; stok, pantau peringatan stok rendah, atau hapus item inventori.</p>
+  </div>
+  <a class="btn secondary" href="/admin">← Kembali ke Dashboard Admin</a>
+</section>
+
 <div class="panel">
-  <h2>Tambah stok</h2>
+  <h2>Tambah Barang Baru</h2>
   <form method="post" action="/admin/inventory">
     <input type="hidden" name="_csrf" value="<%= csrf_token %>">
-    <label>Nama barang</label><input name="name" required>
-    <label>SKU</label><input name="sku">
-    <label>Jumlah</label><input type="number" step="0.01" name="quantity" min="0" value="0">
-    <label>Satuan</label><input name="unit" value="pcs">
-    <label>Batas minimum stok</label><input type="number" step="0.01" name="min_quantity" min="0" value="0">
-    <button>Simpan</button>
+    <div class="grid">
+      <div><label>Nama barang</label><input name="name" required></div>
+      <div><label>SKU</label><input name="sku" placeholder="Opsional"></div>
+      <div><label>Jumlah</label><input type="number" step="0.01" name="quantity" min="0" value="0" required></div>
+      <div><label>Satuan</label><input name="unit" value="pcs" required></div>
+      <div><label>Batas minimum stok</label><input type="number" step="0.01" name="min_quantity" min="0" value="0" required></div>
+    </div>
+    <div class="actions"><button type="submit">Simpan Barang</button></div>
   </form>
 </div>
+
 <div class="panel">
-  <table>
-    <tr><th>Barang</th><th>SKU</th><th>Stok</th><th>Minimum</th><th>Perbarui stok</th></tr>
+  <h2>Daftar &amp; Edit Inventori</h2>
+  <% if (rows.length) { %>
     <% rows.forEach(function(x) { %>
-      <tr>
-        <td><%= x.name %></td>
-        <td><%= x.sku %></td>
-        <td><%= x.quantity %> <%= x.unit %> <% if (x.quantity <= x.minQuantity) { %><b class="danger">Stok rendah</b><% } %></td>
-        <td><%= x.minQuantity %></td>
-        <td>
-          <form method="post" action="/admin/inventory">
-            <input type="hidden" name="_csrf" value="<%= csrf_token %>">
-            <input type="hidden" name="id" value="<%= x.id %>">
-            <input type="hidden" name="name" value="<%= x.name %>">
-            <input type="hidden" name="sku" value="<%= x.sku %>">
-            <input type="hidden" name="unit" value="<%= x.unit %>">
-            <input type="hidden" name="min_quantity" value="<%= x.minQuantity %>">
-            <input type="number" step="0.01" min="0" name="quantity" value="<%= x.quantity %>">
-            <button class="secondary">Update</button>
-          </form>
-        </td>
-      </tr>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px">
+          <strong>#<%= x.id %> · <%= x.name %> <% if (x.sku) { %><span class="muted">(<%= x.sku %>)</span><% } %></strong>
+          <span>
+            Stok saat ini: <strong><%= x.quantity %> <%= x.unit %></strong>
+            <% if (x.quantity <= x.minQuantity) { %>
+              · <b class="danger">Stok rendah (min. <%= x.minQuantity %>)</b>
+            <% } %>
+          </span>
+        </div>
+        <form method="post" action="/admin/inventory">
+          <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+          <input type="hidden" name="id" value="<%= x.id %>">
+          <div class="grid">
+            <div><label>Nama</label><input name="name" value="<%= x.name %>" required></div>
+            <div><label>SKU</label><input name="sku" value="<%= x.sku %>"></div>
+            <div><label>Stok</label><input type="number" step="0.01" min="0" name="quantity" value="<%= x.quantity %>" required></div>
+            <div><label>Satuan</label><input name="unit" value="<%= x.unit %>" required></div>
+            <div><label>Batas Minimum</label><input type="number" step="0.01" min="0" name="min_quantity" value="<%= x.minQuantity %>" required></div>
+          </div>
+          <div class="actions">
+            <button class="secondary" type="submit">Simpan Perubahan #<%= x.id %></button>
+          </div>
+        </form>
+        <form method="post" action="/admin/inventory/<%= x.id %>/delete" onsubmit="return confirm('Hapus item inventori <%= x.name %>?')" style="margin-top:10px">
+          <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+          <button class="danger-btn" type="submit">Hapus Item #<%= x.id %></button>
+        </form>
+      </div>
     <% }); %>
-  </table>
+  <% } else { %>
+    <p>Belum ada data inventori. Tambahkan barang pertama melalui formulir di atas.</p>
+  <% } %>
 </div>
 <%- include('partials/footer') %>

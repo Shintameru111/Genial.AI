@@ -1,0 +1,120 @@
+<div class="panel" id="gcal-dashboard-widget">
+  <div class="dash-table-head">
+    <div>
+      <div class="eyebrow">GOOGLE CALENDAR</div>
+      <h2>Jadwal Google Calendar</h2>
+    </div>
+    <div id="gcal-widget-controls"></div>
+  </div>
+  <div id="gcal-widget-body" class="muted">Hubungkan akun Google untuk melihat event kalender Anda secara langsung.</div>
+</div>
+
+<script>
+(function(){
+  const controls = document.getElementById("gcal-widget-controls");
+  const body = document.getElementById("gcal-widget-body");
+  if (!controls || !body || !window.calGoogleCalendar) return;
+
+  function renderGoogleSignInButton(onClick) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "gsi-material-button";
+    btn.innerHTML =
+      '<div class="gsi-material-button-state"></div>' +
+      '<div class="gsi-material-button-content-wrapper">' +
+        '<div class="gsi-material-button-icon">' +
+          '<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display:block">' +
+            '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>' +
+            '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>' +
+            '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>' +
+            '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>' +
+            '<path fill="none" d="M0 0h48v48H0z"></path>' +
+          '</svg>' +
+        '</div>' +
+        '<span class="gsi-material-button-contents">Sign in with Google</span>' +
+      '</div>';
+    btn.addEventListener("click", onClick);
+    return btn;
+  }
+
+  async function loadEvents(token) {
+    body.textContent = "Memuat jadwal Google Calendar...";
+    try {
+      const res = await fetch("/api/calendar/events", {
+        headers: { Authorization: "Bearer " + token },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        body.textContent = data.error || "Gagal memuat event.";
+        return;
+      }
+      const items = data.items || [];
+      if (!items.length) {
+        body.textContent = "Tidak ada agenda Google Calendar mendatang.";
+        return;
+      }
+      body.innerHTML = "";
+      const list = document.createElement("div");
+      items.slice(0, 6).forEach((ev) => {
+        const row = document.createElement("div");
+        row.style.padding = "10px 0";
+        row.style.borderBottom = "1px solid #e6e8df";
+        const start = ev.start?.dateTime || ev.start?.date || "";
+        row.innerHTML = "<strong></strong><div class='muted'></div>";
+        row.querySelector("strong").textContent = ev.summary || "(Tanpa judul)";
+        row.querySelector(".muted").textContent = start;
+        list.appendChild(row);
+      });
+      body.appendChild(list);
+    } catch {
+      body.textContent = "Tidak dapat terhubung ke Google Calendar.";
+    }
+  }
+
+  window.calGoogleCalendar.onChange(({ user, token }) => {
+    controls.innerHTML = "";
+    if (!token) {
+      const btn = renderGoogleSignInButton(async () => {
+        try {
+          await window.calGoogleCalendar.signIn();
+        } catch (err) {
+          body.textContent = err?.message || "Gagal menghubungkan Google Calendar.";
+        }
+      });
+      controls.appendChild(btn);
+      body.textContent = user
+        ? "Sesi Google terdeteksi (" + (user.email || "") + "). Klik Sign in with Google untuk mengaktifkan akses kalender."
+        : "Hubungkan akun Google untuk melihat event kalender Anda secara langsung.";
+      return;
+    }
+
+    const wrap = document.createElement("div");
+    wrap.style.display = "flex";
+    wrap.style.gap = "8px";
+    wrap.style.alignItems = "center";
+    wrap.style.flexWrap = "wrap";
+
+    const emailSpan = document.createElement("span");
+    emailSpan.className = "muted";
+    emailSpan.textContent = user?.email || "Terhubung";
+
+    const refreshBtn = document.createElement("button");
+    refreshBtn.type = "button";
+    refreshBtn.className = "secondary";
+    refreshBtn.textContent = "Muat Ulang";
+    refreshBtn.addEventListener("click", () => loadEvents(token));
+
+    const outBtn = document.createElement("button");
+    outBtn.type = "button";
+    outBtn.className = "secondary";
+    outBtn.textContent = "Putuskan";
+    outBtn.addEventListener("click", () => window.calGoogleCalendar.signOut());
+
+    wrap.appendChild(emailSpan);
+    wrap.appendChild(refreshBtn);
+    wrap.appendChild(outBtn);
+    controls.appendChild(wrap);
+    loadEvents(token);
+  });
+})();
+</script>

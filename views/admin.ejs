@@ -1,43 +1,225 @@
 <%- include('partials/header') %>
+<style>
+.cal-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.cal-week-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.cal-day-pill{display:block;padding:10px 8px;border:1px solid var(--line);border-radius:12px;text-align:center;text-decoration:none;color:var(--ink);background:#fafbf7}
+.cal-day-pill:hover{border-color:var(--accent)}
+.cal-day-pill.is-selected{background:var(--ink);color:#fff;border-color:var(--ink)}
+.cal-day-pill.is-selected small{color:#cfd5c8}
+.cal-day-pill small{display:block;font-size:11px;color:var(--muted)}
+.cal-day-pill strong{display:block;font-size:18px;line-height:1.2;margin:2px 0}
+.cal-slot-row{display:grid;grid-template-columns:76px 1fr;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.cal-slot-time{font-weight:800;font-size:13px;color:var(--ink)}
+.cal-slot-cap{font-size:11px;color:var(--muted)}
+.cal-slot-events{display:flex;flex-wrap:wrap;gap:8px}
+.cal-event-chip{display:inline-flex;flex-direction:column;gap:2px;padding:8px 12px;border-radius:10px;background:var(--soft);border:1px solid #dbe1d3;text-decoration:none;color:var(--ink);font-size:12px}
+.cal-event-chip:hover{border-color:var(--accent)}
+.cal-event-empty{color:var(--muted);font-size:12px;padding-top:2px}
+@media(max-width:680px){.cal-week-strip{grid-template-columns:repeat(4,1fr)}}
+</style>
+
 <section class="dash-heading">
   <div>
-    <div class="eyebrow">SALON CONTROL CENTER</div>
+    <div class="eyebrow">JALUR ADMIN · <%= currentSalon.name %></div>
     <h1>Dashboard admin</h1>
-    <p>Ringkasan operasional salon hari ini.</p>
+    <p>Ringkasan operasional <strong><%= currentSalon.name %></strong>, pengawasan jadwal harian, dan link khusus untuk pelanggan Anda.</p>
   </div>
-  <a class="btn" href="/admin/export.xlsx" data-no-splash="true">Unduh laporan Excel</a>
+  <div class="actions" style="margin-top:0">
+    <a class="btn" href="/admin/export.xlsx" data-no-splash="true">Unduh laporan Excel</a>
+    <a class="btn secondary" href="/admin/export.ics" data-no-splash="true">Ekspor semua .ics</a>
+  </div>
 </section>
+
+<div class="panel" style="background:#f8f9f4;border-color:#d8dfd0">
+  <div class="eyebrow">LINK KHUSUS PELANGGAN · BISA DI HP &amp; LAPTOP (TANPA INSTALL APP)</div>
+  <h2>Bagikan Link Formulir Booking Salon Anda</h2>
+  <p style="margin-top:4px">Pelanggan yang membuka link ini akan langsung masuk ke <strong>Dashboard Formulir Booking <%= currentSalon.name %></strong> di browser HP maupun laptop tanpa perlu menginstall aplikasi.</p>
+
+  <div class="grid">
+    <div class="card" style="margin-bottom:0">
+      <div class="eyebrow">LINK BOOKING PELANGGAN (LANGSUNG KE FORMULIR BOOKING)</div>
+      <div style="margin:8px 0;word-break:break-all;font-family:ui-monospace,monospace;font-size:13px;background:#f4f5ef;padding:9px 11px;border-radius:8px;border:1px solid #e1e4d9" id="portal-link-text"><%= customerPortalUrl %></div>
+      <div class="actions" style="margin-top:10px">
+        <button type="button" class="copy-link-btn" data-copy-target="portal-link-text">Salin Link Booking</button>
+        <a class="btn secondary" href="/s/<%= currentSalon.slug %>">Buka Formulir Booking</a>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:0">
+      <div class="eyebrow">LINK UNDANGAN PRIVAT (TOKEN → BOOKING)</div>
+      <div style="margin:8px 0;word-break:break-all;font-family:ui-monospace,monospace;font-size:13px;background:#f4f5ef;padding:9px 11px;border-radius:8px;border:1px solid #e1e4d9" id="invite-link-text"><%= customerInviteUrl %></div>
+      <div class="actions" style="margin-top:10px">
+        <button type="button" class="copy-link-btn" data-copy-target="invite-link-text">Salin Link Undangan</button>
+        <form class="inline" method="post" action="/admin/salon-link" onsubmit="return confirm('Buat link token baru? Link undangan lama tidak akan berlaku lagi.')">
+          <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+          <input type="hidden" name="action" value="regenerate">
+          <button type="submit" class="secondary">Buat Link Token Baru</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <% if (typeof isDevPreview !== 'undefined' && isDevPreview) { %>
+    <div class="notice" style="margin-top:14px">
+      <strong>Info Bagikan ke HP Pelanggan Luar:</strong> Anda saat ini mengelola salon di server <em>Preview Developer</em>. Untuk membagikan link ke HP pelanggan umum tanpa login Google/AI Studio, aktifkan tombol <strong>Share</strong> di AI Studio lalu buat/kelola salon di <a href="<%= sharedAdminUrl %>" target="_blank" style="text-decoration:underline;font-weight:700">URL Publik Aplikasi (ais-pre) →</a> agar database dan link pelanggan berada di server publik yang sama.
+    </div>
+  <% } %>
+
+  <form method="post" action="/admin/salon-link" style="margin-top:14px">
+    <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+    <div class="grid">
+      <div>
+        <label for="salon-name-edit">Nama Perusahaan / Salon</label>
+        <input id="salon-name-edit" name="salon_name" value="<%= currentSalon.name %>" required>
+      </div>
+      <div>
+        <label for="salon-slug-edit">Ubah Slug Link (<code>/s/slug</code>)</label>
+        <input id="salon-slug-edit" name="custom_slug" value="<%= currentSalon.slug %>" required>
+      </div>
+    </div>
+    <div class="actions" style="margin-top:12px">
+      <button type="submit" class="secondary">Simpan Nama &amp; Slug Link</button>
+      <span id="copy-feedback" class="muted" style="align-self:center"></span>
+    </div>
+  </form>
+</div>
+
 <section class="dash-stats">
   <article class="stat-card"><span>Booking hari ini</span><strong><%= stats.today %></strong><small>Reservasi terkonfirmasi</small></article>
   <article class="stat-card"><span>Total pelanggan</span><strong><%= stats.customers %></strong><small>Akun pelanggan terdaftar</small></article>
   <article class="stat-card"><span>Layanan aktif</span><strong><%= stats.services %></strong><small>Tersedia di katalog</small></article>
   <article class="stat-card"><span>Stok perlu dicek</span><strong><%= stats.lowStock %></strong><small>Item mencapai batas minimum</small></article>
 </section>
+
 <section class="dash-shortcuts">
-  <a class="shortcut" href="/admin/services"><b>Kelola layanan</b><span>Harga, durasi, kapasitas →</span></a>
-  <a class="shortcut" href="/admin/inventory"><b>Inventaris</b><span>Jumlah stok dan batas minimum →</span></a>
-  <a class="shortcut" href="/admin/settings"><b>Operasional</b><span>Jam buka dan kapasitas →</span></a>
+  <a class="shortcut" href="/admin/services"><b>Kelola layanan (CRUD)</b><span>Tambah, ubah, aktifkan, hapus layanan →</span></a>
+  <a class="shortcut" href="/admin/inventory"><b>Inventori salon (CRUD)</b><span>Tambah, ubah stok, hapus barang →</span></a>
+  <a class="shortcut" href="/admin/settings"><b>Operasional &amp; durasi</b><span>Jam buka, kapasitas, aturan durasi →</span></a>
+  <a class="shortcut" href="/admin/database"><b>Database SQLite</b><span>Inspeksi tabel &amp; backup .db →</span></a>
+  <a class="shortcut" href="/admin/users"><b>Kelola akun &amp; akses</b><span>Tambah admin atau atur peran pengguna →</span></a>
+  <a class="shortcut" href="/my-bookings"><b>Portal Customer</b><span>Akses tampilan &amp; booking pelanggan →</span></a>
 </section>
+
+<script>
+(function(){
+  const feedback = document.getElementById('copy-feedback');
+  document.querySelectorAll('.copy-link-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const target = document.getElementById(btn.dataset.copyTarget);
+      if (!target) return;
+      const text = target.textContent.trim();
+      try {
+        await navigator.clipboard.writeText(text);
+        if (feedback) feedback.textContent = 'Link tersalin ke clipboard!';
+        const old = btn.textContent;
+        btn.textContent = 'Tersalin!';
+        setTimeout(() => { btn.textContent = old; }, 1600);
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        if (feedback) feedback.textContent = 'Teks link dipilih — tekan Ctrl+C untuk menyalin.';
+      }
+    });
+  });
+})();
+</script>
+
+<div class="panel">
+  <div class="cal-toolbar">
+    <div>
+      <div class="eyebrow">DAILY BOOKING OVERSIGHT</div>
+      <h2 style="margin-bottom:4px">Kalender Booking Harian · <%= dailyCalendar.selectedDate %></h2>
+      <p class="muted" style="margin:0">Jam buka <%= dailyCalendar.openingTime %>–<%= dailyCalendar.closingTime %> · Kapasitas maks. <%= dailyCalendar.maxConcurrent %> booking bersamaan</p>
+    </div>
+    <form method="get" action="/admin" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <a class="btn secondary" href="/admin?date=<%= dailyCalendar.prevDate %>">← Sebelumnya</a>
+      <a class="btn secondary" href="/admin?date=<%= dailyCalendar.today %>">Hari Ini</a>
+      <a class="btn secondary" href="/admin?date=<%= dailyCalendar.nextDate %>">Berikutnya →</a>
+      <input type="date" name="date" value="<%= dailyCalendar.selectedDate %>" style="width:auto;padding:9px 12px" onchange="this.form.submit()">
+    </form>
+  </div>
+
+  <div class="cal-week-strip">
+    <% dailyCalendar.weekDays.forEach(function(d) { %>
+      <a class="cal-day-pill <%= d.isSelected ? 'is-selected' : '' %>" href="/admin?date=<%= d.date %>">
+        <small><%= d.dayName %><%= d.isToday ? ' · Hari ini' : '' %></small>
+        <strong><%= d.dayNum %></strong>
+        <small><%= d.confirmedCount %> booking</small>
+      </a>
+    <% }); %>
+  </div>
+
+  <div>
+    <% dailyCalendar.hourlySlots.forEach(function(slot) { %>
+      <div class="cal-slot-row">
+        <div>
+          <div class="cal-slot-time"><%= slot.hourLabel %></div>
+          <div class="cal-slot-cap"><%= slot.activeCount %>/<%= slot.maxConcurrent %> slot</div>
+        </div>
+        <div class="cal-slot-events">
+          <% if (slot.bookings.length) { %>
+            <% slot.bookings.forEach(function(b) { %>
+              <a class="cal-event-chip" href="/booking/<%= b.id %>">
+                <strong>#<%= b.id %> · <%= b.customerName %> (<%= b.startsAt.slice(11,16) %>–<%= b.endsAt.slice(11,16) %>)</strong>
+                <span><%= b.serviceNames || 'Layanan salon' %> · <%= rupiah(b.totalPrice) %></span>
+              </a>
+            <% }); %>
+          <% } else { %>
+            <span class="cal-event-empty">Kosong — seluruh kapasitas tersedia</span>
+          <% } %>
+        </div>
+      </div>
+    <% }); %>
+  </div>
+
+  <% if (dailyCalendar.dayBookings.length) { %>
+    <div style="margin-top:18px">
+      <h3>Daftar Lengkap Booking Tanggal <%= dailyCalendar.selectedDate %></h3>
+      <table>
+        <tr><th>No.</th><th>Pelanggan</th><th>Waktu</th><th>Layanan</th><th>Durasi</th><th>Status</th><th>Aksi</th></tr>
+        <% dailyCalendar.dayBookings.forEach(function(b) { %>
+          <tr>
+            <td>#<%= b.id %></td>
+            <td><%= b.customerName %></td>
+            <td><%= b.startsAt.slice(11,16) %> – <%= b.endsAt.slice(11,16) %></td>
+            <td><%= b.serviceNames || '-' %></td>
+            <td><%= b.durationMinutes %> mnt</td>
+            <td><%= b.status %></td>
+            <td><a href="/booking/<%= b.id %>">Kelola</a></td>
+          </tr>
+        <% }); %>
+      </table>
+    </div>
+  <% } %>
+</div>
+
 <div class="panel">
   <div class="dash-table-head">
     <div><div class="eyebrow">RECENT ACTIVITY</div><h2>Booking terbaru</h2></div>
     <span class="muted">Maksimal 100 data</span>
   </div>
   <table>
-    <tr><th>No.</th><th>Pelanggan</th><th>Jadwal</th><th>Status</th><th>Total</th></tr>
+    <tr><th>No.</th><th>Pelanggan</th><th>Layanan</th><th>Jadwal</th><th>Durasi</th><th>Status</th><th>Total</th><th>Aksi</th></tr>
     <% if (rows.length) { %>
       <% rows.forEach(function(b) { %>
         <tr>
           <td><a href="/booking/<%= b.id %>">#<%= b.id %></a></td>
           <td><%= b.customerName %></td>
-          <td><%= b.startsAt %></td>
+          <td><%= b.serviceNames || '-' %></td>
+          <td><%= b.startsAt.replace('T', ' ') %></td>
+          <td><%= b.durationMinutes %> mnt</td>
           <td><%= b.status %></td>
           <td><%= rupiah(b.totalPrice) %></td>
+          <td><a href="/booking/<%= b.id %>">Kelola</a> · <a href="/admin?date=<%= b.startsAt.slice(0,10) %>">Kalender</a></td>
         </tr>
       <% }); %>
     <% } else { %>
-      <tr><td colspan="5">Belum ada booking.</td></tr>
+      <tr><td colspan="8">Belum ada booking.</td></tr>
     <% } %>
   </table>
 </div>
+<%- include('partials/gcal_widget') %>
 <%- include('partials/footer') %>

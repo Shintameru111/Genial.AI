@@ -1,0 +1,139 @@
+<style>
+.gsi-material-button{-moz-user-select:none;-webkit-user-select:none;-ms-user-select:none;-webkit-appearance:none;background-color:#fff;background-image:none;border:1px solid #747775;border-radius:4px;box-sizing:border-box;color:#1f1f1f;cursor:pointer;font-family:'Roboto',arial,sans-serif;font-size:14px;height:40px;letter-spacing:.25px;outline:none;overflow:hidden;padding:0 12px;position:relative;text-align:center;transition:background-color .218s,border-color .218s,box-shadow .218s;vertical-align:middle;white-space:nowrap;width:auto;max-width:400px;min-width:min-content;display:inline-flex;align-items:center}
+.gsi-material-button:hover{box-shadow:0 1px 2px 0 rgba(60,64,67,.3),0 1px 3px 1px rgba(60,64,67,.15);background:#f8f9fa;transform:none}
+.gsi-material-button .gsi-material-button-icon{height:20px;margin-right:10px;min-width:20px;width:20px}
+.gsi-material-button .gsi-material-button-content-wrapper{display:flex;align-items:center;flex-direction:row;flex-wrap:nowrap;height:100%;justify-content:center;position:relative;width:100%}
+.gsi-material-button .gsi-material-button-contents{flex-grow:1;font-family:'Roboto',arial,sans-serif;font-weight:500;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
+.gcal-modal-backdrop{position:fixed;inset:0;z-index:10000;background:rgba(20,23,19,.62);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px}
+.gcal-modal-backdrop.is-open{display:flex}
+.gcal-modal{background:#fff;border:1px solid #e6e8df;border-radius:18px;max-width:440px;width:100%;padding:26px;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.gcal-modal h3{margin:8px 0 10px;font-size:20px}
+.gcal-modal p{margin:0 0 18px;font-size:14px;color:#5b6257}
+.gcal-modal-actions{display:flex;gap:10px;justify-content:flex-end}
+</style>
+
+<div id="gcal-confirm-modal" class="gcal-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gcal-modal-title">
+  <div class="gcal-modal">
+    <div class="eyebrow">KONFIRMASI GOOGLE CALENDAR</div>
+    <h3 id="gcal-modal-title">Konfirmasi tindakan</h3>
+    <p id="gcal-modal-message"></p>
+    <div class="gcal-modal-actions">
+      <button type="button" class="secondary" id="gcal-modal-cancel">Batal</button>
+      <button type="button" id="gcal-modal-confirm">Ya, lanjutkan</button>
+    </div>
+  </div>
+</div>
+
+<% if (firebaseConfig && firebaseConfig.apiKey) { %>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+const firebaseConfig = <%- JSON.stringify(firebaseConfig) %>;
+const SCOPES = <%- JSON.stringify(calendarScopes) %>;
+
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+const provider = new GoogleAuthProvider();
+SCOPES.forEach((s) => provider.addScope(s));
+
+let isSigningIn = false;
+let cachedAccessToken = null;
+let currentGoogleUser = null;
+const listeners = new Set();
+
+function notify() {
+  listeners.forEach((fn) => {
+    try { fn({ user: currentGoogleUser, token: cachedAccessToken }); } catch {}
+  });
+}
+
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    currentGoogleUser = user;
+    if (!cachedAccessToken && !isSigningIn) {
+      cachedAccessToken = null;
+    }
+  } else {
+    currentGoogleUser = null;
+    cachedAccessToken = null;
+  }
+  notify();
+});
+
+async function signIn() {
+  isSigningIn = true;
+  try {
+    const result = await signInWithPopup(auth, provider);
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    if (!credential?.accessToken) {
+      throw new Error("Token akses Google Calendar tidak diterima.");
+    }
+    cachedAccessToken = credential.accessToken;
+    currentGoogleUser = result.user;
+    notify();
+    return { user: result.user, accessToken: cachedAccessToken };
+  } finally {
+    isSigningIn = false;
+  }
+}
+
+async function signOut() {
+  await auth.signOut();
+  cachedAccessToken = null;
+  currentGoogleUser = null;
+  notify();
+}
+
+function askConfirmation(title, message, confirmLabel = "Ya, lanjutkan") {
+  return new Promise((resolve) => {
+    const backdrop = document.getElementById("gcal-confirm-modal");
+    const titleEl = document.getElementById("gcal-modal-title");
+    const msgEl = document.getElementById("gcal-modal-message");
+    const okBtn = document.getElementById("gcal-modal-confirm");
+    const cancelBtn = document.getElementById("gcal-modal-cancel");
+
+    titleEl.textContent = title;
+    msgEl.textContent = message;
+    okBtn.textContent = confirmLabel;
+    backdrop.classList.add("is-open");
+
+    const cleanup = (answer) => {
+      backdrop.classList.remove("is-open");
+      okBtn.removeEventListener("click", onOk);
+      cancelBtn.removeEventListener("click", onCancel);
+      resolve(answer);
+    };
+    const onOk = () => cleanup(true);
+    const onCancel = () => cleanup(false);
+
+    okBtn.addEventListener("click", onOk);
+    cancelBtn.addEventListener("click", onCancel);
+  });
+}
+
+window.calGoogleCalendar = {
+  signIn,
+  signOut,
+  getToken: () => cachedAccessToken,
+  getUser: () => currentGoogleUser,
+  askConfirmation,
+  onChange: (fn) => {
+    listeners.add(fn);
+    fn({ user: currentGoogleUser, token: cachedAccessToken });
+    return () => listeners.delete(fn);
+  },
+};
+</script>
+<% } else { %>
+<script>
+window.calGoogleCalendar = {
+  signIn: async () => { throw new Error("Konfigurasi Google Calendar belum tersedia."); },
+  signOut: async () => {},
+  getToken: () => null,
+  getUser: () => null,
+  askConfirmation: async () => false,
+  onChange: (fn) => { fn({ user: null, token: null }); return () => {}; },
+};
+</script>
+<% } %>

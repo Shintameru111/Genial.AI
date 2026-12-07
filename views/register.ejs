@@ -1,15 +1,31 @@
 <%- include('partials/header') %>
+<% const scopedSalon = typeof targetSalon !== 'undefined' && targetSalon ? targetSalon : null; %>
+<% const isSalonScoped = scopedSalon && scopedSalon.id !== 1; %>
 <div class="panel">
-  <h1>Buat akun</h1>
-  <form method="post" action="/register">
+  <div class="eyebrow"><%= isSalonScoped ? 'DAFTAR KHUSUS SALON · ' + scopedSalon.name : 'PENDAFTARAN PELANGGAN' %></div>
+  <h1><%= isSalonScoped ? 'Daftar di ' + scopedSalon.name : 'Buat akun pelanggan' %></h1>
+  <% if (isSalonScoped) { %>
+    <p>Akun Anda akan terdaftar khusus ke <strong><%= scopedSalon.name %></strong> agar reservasi Anda langsung masuk ke Admin salon tersebut.</p>
+  <% } %>
+  <form method="post" action="<%= isSalonScoped ? '/s/' + scopedSalon.slug + '/register' : '/register' %>">
     <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+    <% if (typeof nextPath !== 'undefined' && nextPath) { %>
+      <input type="hidden" name="next" value="<%= nextPath %>">
+    <% } %>
     <label>Nama</label>
     <input name="name" required>
     <label>Email</label>
     <input type="email" name="email" required>
     <label>Kata sandi (min. 8 karakter)</label>
     <input type="password" name="password" minlength="8" required>
-    <div class="actions"><button>Daftar</button></div>
+    <% if (!isSalonScoped) { %>
+      <label>Kode / Slug Link Salon dari Admin (opsional)</label>
+      <input name="salon_slug" placeholder="Kosongkan jika mendaftar ke <%= scopedSalon ? scopedSalon.name : 'salon utama' %>">
+    <% } %>
+    <div class="actions">
+      <button type="submit">Daftar &amp; Lanjut ke Booking</button>
+      <a class="btn secondary" href="<%= isSalonScoped ? '/s/' + scopedSalon.slug + '/login' + (typeof nextPath !== 'undefined' && nextPath ? '?next=' + encodeURIComponent(nextPath) : '') : '/login' %>">Sudah punya akun? Masuk</a>
+    </div>
   </form>
 </div>
 <%- include('partials/footer') %>

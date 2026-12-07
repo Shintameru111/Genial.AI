@@ -1,0 +1,538 @@
+<%- include('partials/header') %>
+<section class="panel" style="background:linear-gradient(125deg,#e9ece2 0%,#f8f4ec 65%,#eee3d9 100%);border-color:#e1e3d9">
+  <div class="eyebrow">DASHBOARD BOOKING PELANGGAN · <%= targetSalon.name %></div>
+  <h1 style="font-size:clamp(24px,4.5vw,38px);margin:6px 0 8px">Formulir Booking <%= targetSalon.name %></h1>
+  <p style="margin:0 0 10px">Langsung pesan layanan melalui web browser di HP maupun laptop tanpa perlu menginstall aplikasi.</p>
+  <div class="notice" style="margin-bottom:0">
+    <strong>Jam buka:</strong> <%= openingTime %> – <%= closingTime %> ·
+    <strong>Hari:</strong> <%= openDayNames %> ·
+    <strong>Kapasitas:</strong> maks. <%= maxConcurrent %> booking bersamaan
+  </div>
+  <% if (wrongSalonLoggedIn) { %>
+    <div class="notice notice-danger" style="margin-top:12px">
+      PERINGATAN: Anda sedang masuk ke akun salon lain. Keluar terlebih dahulu jika ingin booking di <strong><%= targetSalon.name %></strong>.
+      <div class="actions" style="margin-top:10px">
+        <form class="inline" method="post" action="/logout">
+          <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+          <input type="hidden" name="next" value="/s/<%= targetSalon.slug %>">
+          <button class="secondary" type="submit">Keluar &amp; Ganti ke <%= targetSalon.name %></button>
+        </form>
+      </div>
+    </div>
+  <% } %>
+</section>
+
+<% if (!wrongSalonLoggedIn) { %>
+<div class="panel" id="booking-form">
+  <% if (alternativeSlots && alternativeSlots.length) { %>
+    <div class="panel" style="background:#f8f6ef;border-color:#e2c6b8">
+      <div class="eyebrow">ALTERNATIF WAKTU TERSEDIA</div>
+      <p style="margin:6px 0 8px">Klik salah satu jadwal alternatif di bawah ini untuk langsung mengisi waktu mulai:</p>
+      <div class="alt-chips">
+        <% alternativeSlots.forEach(function(slotIso) { %>
+          <button type="button" class="alt-chip" data-slot="<%= slotIso %>"><%= slotIso.replace('T', ' ') %></button>
+        <% }); %>
+      </div>
+    </div>
+  <% } %>
+
+  <% if (!services.length) { %>
+    <div class="notice notice-danger">Belum ada layanan aktif di <%= targetSalon.name %>. Silakan hubungi Admin salon ini.</div>
+  <% } else { %>
+  <form method="post" action="/s/<%= targetSalon.slug %>/book" id="portal-direct-booking-form" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+
+    <label>1. Pilih Layanan (bisa lebih dari satu)</label>
+    <div class="grid" style="margin-top:8px">
+      <% services.forEach(function(s) { %>
+        <label class="check" style="padding:11px 13px;border:1px solid #e6e8df;border-radius:12px;margin:0;background:#fafbf7;cursor:pointer">
+          <input
+            type="checkbox"
+            name="service_ids"
+            value="<%= s.id %>"
+            data-duration="<%= s.durationMinutes %>"
+            data-price="<%= s.price %>"
+            data-name="<%= s.name %>"
+            <%= preselectServiceId === s.id ? 'checked' : '' %>
+          >
+          <span>
+            <b><%= s.name %></b><br>
+            <span class="muted"><%= rupiah(s.price) %> · <%= s.durationMinutes %> menit</span>
+          </span>
+        </label>
+      <% }); %>
+    </div>
+
+    <div class="grid" style="margin-top:14px">
+      <div>
+        <label for="salon-quick-date">2. Pilih Tanggal Kunjungan</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input id="salon-quick-date" type="date" style="flex:1;min-width:150px" value="<%= (prefillStartsAt || salonNowIso).slice(0, 10) %>" min="<%= salonNowIso.slice(0, 10) %>">
+          <button type="button" class="secondary" id="btn-date-today" style="padding:10px 14px">Hari Ini</button>
+          <button type="button" class="secondary" id="btn-date-tomorrow" style="padding:10px 14px">Besok</button>
+        </div>
+      </div>
+      <div>
+        <label for="salon-starts-at">Tanggal &amp; Jam Mulai (otomatis terisi saat tap jam)</label>
+        <input id="salon-starts-at" type="datetime-local" name="starts_at" value="<%= prefillStartsAt || '' %>" min="<%= salonNowIso %>" required>
+      </div>
+    </div>
+
+    <div id="salon-day-slots-box" class="panel" style="display:none;background:#fafbf7;margin-top:12px;padding:14px">
+      <div class="eyebrow">PILIH JAM TERSEDIA · <%= targetSalon.name %></div>
+      <div id="salon-day-slots-title" class="muted" style="margin:4px 0 8px"></div>
+      <div id="salon-day-slots-grid" class="slot-grid"></div>
+    </div>
+
+    <div id="salon-availability-alert" class="notice" style="display:none"></div>
+
+    <div class="grid" style="margin-top:8px">
+      <div>
+        <label for="salon-duration">
+          Durasi total (menit)
+          <% if (!durationConfig.allowCustomDuration) { %>(dikunci admin)<% } else { %>(<%= durationConfig.minDuration %>–<%= durationConfig.maxDuration %> menit)<% } %>
+        </label>
+        <input
+          id="salon-duration"
+          type="number"
+          name="duration_minutes"
+          min="<%= durationConfig.minDuration %>"
+          max="<%= durationConfig.maxDuration %>"
+          step="1"
+          <%= durationConfig.allowCustomDuration ? '' : 'readonly' %>
+        >
+      </div>
+      <div>
+        <label for="salon-booking-notes">Catatan (opsional)</label>
+        <input id="salon-booking-notes" name="notes" placeholder="Contoh: preferensi stylist atau catatan layanan">
+      </div>
+    </div>
+
+    <div class="notice" id="salon-live-summary">
+      Pilih layanan di atas untuk menghitung durasi dan total harga secara otomatis.
+    </div>
+
+    <div id="salon-form-error" class="notice notice-danger" style="display:none"></div>
+
+    <% if (user) { %>
+      <div class="notice notice-ok">
+        Masuk sebagai <strong><%= user.name %></strong> (<%= user.email %>) di <strong><%= targetSalon.name %></strong>.
+      </div>
+      <div class="actions">
+        <button type="submit">Konfirmasi Booking Sekarang →</button>
+        <a class="btn secondary" href="/my-bookings">Booking Saya</a>
+      </div>
+    <% } else { %>
+      <div class="panel" style="background:#f8f9f4;margin-top:16px">
+        <div class="eyebrow">3. DATA PEMESAN · TANPA INSTALL APLIKASI</div>
+        <h3 style="margin:6px 0">Isi data singkat untuk konfirmasi booking</h3>
+        <input type="hidden" name="auth_mode" id="salon-auth-mode" value="guest">
+        <div class="auth-tabs" style="margin:12px 0 8px" role="tablist">
+          <button type="button" class="auth-tab is-active" id="tab-auth-guest">Booking Cepat (Tanpa Akun)</button>
+          <button type="button" class="auth-tab" id="tab-auth-register">Daftar Akun Baru</button>
+          <button type="button" class="auth-tab" id="tab-auth-login">Sudah Punya Akun</button>
+        </div>
+
+        <div id="field-customer-name-wrap">
+          <label for="salon-customer-name">Nama lengkap Anda</label>
+          <input id="salon-customer-name" type="text" name="customer_name" placeholder="Nama lengkap untuk antrean &amp; struk" required>
+        </div>
+
+        <div id="field-guest-phone-wrap">
+          <label for="salon-guest-phone">No. WhatsApp / HP (opsional)</label>
+          <input id="salon-guest-phone" type="tel" name="phone" placeholder="08xxxxxxxxxx">
+        </div>
+
+        <div id="field-account-auth-wrap" style="display:none">
+          <div class="grid">
+            <div>
+              <label for="salon-customer-email">Email</label>
+              <input id="salon-customer-email" type="email" name="email" placeholder="nama@email.com">
+            </div>
+            <div>
+              <label for="salon-customer-password">Kata sandi <span class="muted" id="pw-hint">(min. 8 karakter)</span></label>
+              <input id="salon-customer-password" type="password" name="password" placeholder="Masukkan kata sandi">
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" id="salon-submit-btn">Konfirmasi Booking Sekarang →</button>
+          <a class="btn secondary" href="/s/<%= targetSalon.slug %>/login?next=/book">Halaman Masuk Terpisah</a>
+        </div>
+      </div>
+    <% } %>
+  </form>
+  <% } %>
+</div>
+<% } %>
+
+<div class="panel">
+  <div class="eyebrow">KATALOG LAYANAN · <%= targetSalon.name %></div>
+  <h2>Daftar Layanan &amp; Harga</h2>
+  <% if (services.length) { %>
+    <div class="grid">
+      <% services.forEach(function(s) { %>
+        <article class="card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between">
+          <div>
+            <h3><%= s.name %></h3>
+            <div class="price"><%= rupiah(s.price) %></div>
+            <p><%= s.durationMinutes %> menit · Kapasitas <%= s.capacity %></p>
+            <% if (s.description) { %><p><%= s.description %></p><% } %>
+          </div>
+          <% if (!wrongSalonLoggedIn) { %>
+            <div class="actions" style="margin-top:12px">
+              <button type="button" class="secondary pick-service-btn" data-service-id="<%= s.id %>">Pilih Layanan ↑</button>
+            </div>
+          <% } %>
+        </article>
+      <% }); %>
+    </div>
+  <% } else { %>
+    <p>Admin salon ini belum menambahkan layanan aktif.</p>
+  <% } %>
+</div>
+
+<script>
+(function(){
+  const form = document.getElementById('portal-direct-booking-form');
+  if (!form) return;
+  const checks = [...form.querySelectorAll('[name=service_ids]')];
+  const durationEl = document.getElementById('salon-duration');
+  const summaryEl = document.getElementById('salon-live-summary');
+  const quickDateEl = document.getElementById('salon-quick-date');
+  const btnToday = document.getElementById('btn-date-today');
+  const btnTomorrow = document.getElementById('btn-date-tomorrow');
+  const startsEl = document.getElementById('salon-starts-at');
+  const alertEl = document.getElementById('salon-availability-alert');
+  const dayBox = document.getElementById('salon-day-slots-box');
+  const dayTitle = document.getElementById('salon-day-slots-title');
+  const dayGrid = document.getElementById('salon-day-slots-grid');
+  const salonSlug = <%- JSON.stringify(targetSalon.slug) %>;
+  const salonTodayDate = <%- JSON.stringify(salonNowIso.slice(0, 10)) %>;
+
+  function addDaysIso(isoDate, days) {
+    const parts = isoDate.split('-').map(Number);
+    const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + days));
+    return d.toISOString().slice(0, 10);
+  }
+
+  function formatRp(n) {
+    return 'Rp' + Math.round(n).toLocaleString('en-US').replace(/,/g, '.');
+  }
+
+  function calc() {
+    const selected = checks.filter(x => x.checked);
+    const totalMin = selected.reduce((a, x) => a + Number(x.dataset.duration), 0);
+    const totalPrice = selected.reduce((a, x) => a + Number(x.dataset.price), 0);
+    if (durationEl) durationEl.value = totalMin || '';
+    if (summaryEl) {
+      if (!selected.length) {
+        summaryEl.textContent = 'Pilih layanan di atas untuk menghitung durasi dan total harga secara otomatis.';
+      } else {
+        const names = selected.map(x => x.dataset.name).join(', ');
+        summaryEl.innerHTML = '<strong>Layanan dipilih:</strong> ' + names + ' · <strong>Durasi:</strong> ' + totalMin + ' menit · <strong>Total:</strong> ' + formatRp(totalPrice);
+      }
+    }
+    checkAvailability();
+  }
+
+  document.querySelectorAll('.pick-service-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sid = btn.dataset.serviceId;
+      const box = checks.find(c => c.value === sid);
+      if (box) {
+        box.checked = true;
+        calc();
+      }
+      const target = document.getElementById('booking-form');
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
+  if (btnToday && quickDateEl) {
+    btnToday.addEventListener('click', () => {
+      quickDateEl.value = salonTodayDate;
+      if (startsEl && startsEl.value && startsEl.value.slice(0, 10) !== salonTodayDate) {
+        startsEl.value = '';
+      }
+      checkAvailability();
+    });
+  }
+  if (btnTomorrow && quickDateEl) {
+    btnTomorrow.addEventListener('click', () => {
+      const tom = addDaysIso(salonTodayDate, 1);
+      quickDateEl.value = tom;
+      if (startsEl && startsEl.value && startsEl.value.slice(0, 10) !== tom) {
+        startsEl.value = '';
+      }
+      checkAvailability();
+    });
+  }
+  if (quickDateEl) {
+    quickDateEl.addEventListener('change', () => {
+      if (startsEl && startsEl.value && quickDateEl.value && startsEl.value.slice(0, 10) !== quickDateEl.value) {
+        startsEl.value = quickDateEl.value + 'T' + startsEl.value.slice(11, 16);
+      }
+      checkAvailability();
+    });
+  }
+
+  const formErrEl = document.getElementById('salon-form-error');
+  const minDur = <%= Number(durationConfig.minDuration) %>;
+  const maxDur = <%= Number(durationConfig.maxDuration) %>;
+  let lastAvailability = null;
+
+  function showFormError(msg, focusEl) {
+    if (formErrEl) {
+      formErrEl.textContent = msg;
+      formErrEl.style.display = 'block';
+      formErrEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    if (focusEl && typeof focusEl.focus === 'function') {
+      try { focusEl.focus({ preventScroll: true }); } catch (_) {}
+    }
+  }
+
+  function clearFormError() {
+    if (formErrEl) {
+      formErrEl.style.display = 'none';
+      formErrEl.textContent = '';
+    }
+  }
+
+  let checkTimer = null;
+  function checkAvailability() {
+    clearTimeout(checkTimer);
+    checkTimer = setTimeout(runAvailabilityFetch, 140);
+  }
+
+  async function runAvailabilityFetch() {
+    const selectedIds = checks.filter(x => x.checked).map(x => x.value).join(',');
+    const startsAt = startsEl ? startsEl.value.trim() : '';
+    const pickedDate = quickDateEl ? quickDateEl.value.trim() : '';
+    const dur = durationEl && durationEl.value ? durationEl.value : '';
+    const params = new URLSearchParams();
+    params.set('salon_slug', salonSlug);
+    if (startsAt) params.set('starts_at', startsAt);
+    if (pickedDate) params.set('date', pickedDate);
+    if (dur) params.set('duration_minutes', dur);
+    if (selectedIds) params.set('service_ids', selectedIds);
+
+    try {
+      const res = await fetch('/api/availability?' + params.toString());
+      if (!res.ok) return;
+      const data = await res.json();
+      lastAvailability = startsAt ? { startsAt, ok: Boolean(data.ok), reason: data.reason || '' } : null;
+      renderAvailability(data, Boolean(startsAt));
+    } catch (_) {}
+  }
+
+  function renderAvailability(data, hasPickedTime) {
+    if (alertEl) {
+      if (hasPickedTime || data.status === 'day_full' || data.status === 'closed_day') {
+        alertEl.style.display = 'block';
+        alertEl.className = 'notice ' + (data.ok ? 'notice-ok' : 'notice-danger');
+        alertEl.innerHTML = '';
+        const textNode = document.createElement('div');
+        textNode.textContent = data.reason || '';
+        alertEl.appendChild(textNode);
+
+        if (!data.ok && Array.isArray(data.alternatives) && data.alternatives.length) {
+          const wrap = document.createElement('div');
+          wrap.className = 'alt-chips';
+          data.alternatives.forEach(slotIso => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'alt-chip';
+            btn.textContent = 'Pakai ' + slotIso.replace('T', ' ');
+            btn.addEventListener('click', () => {
+              startsEl.value = slotIso;
+              if (quickDateEl) quickDateEl.value = slotIso.slice(0, 10);
+              clearFormError();
+              checkAvailability();
+            });
+            wrap.appendChild(btn);
+          });
+          alertEl.appendChild(wrap);
+        }
+      } else {
+        alertEl.style.display = 'none';
+      }
+    }
+
+    if (dayBox && dayGrid && dayTitle && data.daySummary) {
+      dayBox.style.display = 'block';
+      const ds = data.daySummary;
+      if (quickDateEl && !quickDateEl.value) quickDateEl.value = ds.date;
+      dayTitle.textContent = ds.dayIsFull
+        ? 'Tanggal ' + ds.date + ': SEMUA SLOT FULL (' + ds.totalConfirmedOnDay + ' booking aktif).'
+        : 'Tanggal ' + ds.date + ' (' + ds.totalConfirmedOnDay + ' booking aktif · tap jam tersedia di bawah):';
+      dayGrid.innerHTML = '';
+      ds.hourlySlots.forEach(slot => {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'slot-pill is-' + slot.status;
+        if (startsEl && startsEl.value === slot.iso) {
+          el.style.borderColor = '#20251f';
+          el.style.boxShadow = '0 0 0 2px #a46b4e55';
+        }
+        if (slot.status !== 'available') el.disabled = true;
+        const label = slot.status === 'full'
+          ? 'FULL (' + slot.used + '/' + slot.max + ')'
+          : slot.status === 'past'
+            ? 'Lewat'
+            : slot.status === 'closed'
+              ? 'Tutup'
+              : slot.used + '/' + slot.max + ' terisi';
+        el.innerHTML = '<span>' + slot.time + '</span><small>' + label + '</small>';
+        if (slot.status === 'available') {
+          el.addEventListener('click', () => {
+            startsEl.value = slot.iso;
+            if (quickDateEl) quickDateEl.value = slot.iso.slice(0, 10);
+            clearFormError();
+            checkAvailability();
+          });
+        }
+        dayGrid.appendChild(el);
+      });
+    }
+  }
+
+  checks.forEach(x => x.addEventListener('change', () => { clearFormError(); calc(); }));
+  if (startsEl) {
+    startsEl.addEventListener('change', () => {
+      clearFormError();
+      if (quickDateEl && startsEl.value) quickDateEl.value = startsEl.value.slice(0, 10);
+      checkAvailability();
+    });
+    startsEl.addEventListener('input', () => { clearFormError(); checkAvailability(); });
+  }
+  if (durationEl) {
+    durationEl.addEventListener('change', () => { clearFormError(); checkAvailability(); });
+  }
+  calc();
+
+  document.querySelectorAll('.alt-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (startsEl && btn.dataset.slot) {
+        startsEl.value = btn.dataset.slot;
+        if (quickDateEl) quickDateEl.value = btn.dataset.slot.slice(0, 10);
+        clearFormError();
+        startsEl.focus();
+        checkAvailability();
+      }
+    });
+  });
+
+  // 3-tab identity mode when not signed in
+  const modeInput = document.getElementById('salon-auth-mode');
+  const tabGuest = document.getElementById('tab-auth-guest');
+  const tabReg = document.getElementById('tab-auth-register');
+  const tabLog = document.getElementById('tab-auth-login');
+  const nameWrap = document.getElementById('field-customer-name-wrap');
+  const phoneWrap = document.getElementById('field-guest-phone-wrap');
+  const accountWrap = document.getElementById('field-account-auth-wrap');
+  const nameInput = document.getElementById('salon-customer-name');
+  const emailInput = document.getElementById('salon-customer-email');
+  const pwInput = document.getElementById('salon-customer-password');
+  const pwHint = document.getElementById('pw-hint');
+  const submitBtn = document.getElementById('salon-submit-btn');
+
+  if (modeInput && tabGuest && tabReg && tabLog && nameWrap && phoneWrap && accountWrap && nameInput && emailInput && pwInput && submitBtn) {
+    function setMode(mode) {
+      clearFormError();
+      modeInput.value = mode;
+      [tabGuest, tabReg, tabLog].forEach(t => t.classList.remove('is-active'));
+      if (mode === 'guest') {
+        tabGuest.classList.add('is-active');
+        nameWrap.style.display = 'block';
+        phoneWrap.style.display = 'block';
+        accountWrap.style.display = 'none';
+        nameInput.required = true;
+        emailInput.required = false;
+        pwInput.required = false;
+        pwInput.removeAttribute('minlength');
+        submitBtn.textContent = 'Konfirmasi Booking Sekarang →';
+      } else if (mode === 'login') {
+        tabLog.classList.add('is-active');
+        nameWrap.style.display = 'none';
+        phoneWrap.style.display = 'none';
+        accountWrap.style.display = 'block';
+        nameInput.required = false;
+        emailInput.required = true;
+        pwInput.required = true;
+        pwInput.removeAttribute('minlength');
+        if (pwHint) pwHint.textContent = '(kata sandi akun Anda)';
+        submitBtn.textContent = 'Masuk & Konfirmasi Booking →';
+      } else {
+        tabReg.classList.add('is-active');
+        nameWrap.style.display = 'block';
+        phoneWrap.style.display = 'none';
+        accountWrap.style.display = 'block';
+        nameInput.required = true;
+        emailInput.required = true;
+        pwInput.required = true;
+        pwInput.setAttribute('minlength', '8');
+        if (pwHint) pwHint.textContent = '(min. 8 karakter)';
+        submitBtn.textContent = 'Daftar & Konfirmasi Booking →';
+      }
+    }
+    tabGuest.addEventListener('click', () => setMode('guest'));
+    tabReg.addEventListener('click', () => setMode('register'));
+    tabLog.addEventListener('click', () => setMode('login'));
+    [nameInput, emailInput, pwInput].forEach(el => el.addEventListener('input', clearFormError));
+    setMode('guest');
+  }
+
+  form.addEventListener('submit', (e) => {
+    clearFormError();
+    const selected = checks.filter(x => x.checked);
+    if (!selected.length) {
+      e.preventDefault();
+      showFormError('Pilih minimal satu layanan salon terlebih dahulu.', checks[0]);
+      return;
+    }
+    const startsVal = startsEl ? startsEl.value.trim() : '';
+    if (!startsVal) {
+      e.preventDefault();
+      showFormError('Pilih tanggal dan jam mulai kunjungan (tap salah satu jam tersedia di atas).', startsEl);
+      return;
+    }
+    if (lastAvailability && lastAvailability.startsAt === startsVal && !lastAvailability.ok) {
+      e.preventDefault();
+      showFormError((lastAvailability.reason || 'Jadwal yang dipilih tidak tersedia.') + ' Silakan pilih jam lain yang masih tersedia.', startsEl);
+      return;
+    }
+    const durVal = durationEl && durationEl.value ? Number(durationEl.value) : 0;
+    if (!Number.isInteger(durVal) || durVal < minDur || durVal > maxDur) {
+      e.preventDefault();
+      showFormError('Durasi booking harus ' + minDur + '–' + maxDur + ' menit.', durationEl);
+      return;
+    }
+    if (modeInput) {
+      const mode = modeInput.value || 'guest';
+      if (mode === 'guest') {
+        if (!nameInput || !nameInput.value.trim()) {
+          e.preventDefault();
+          showFormError('Isi nama lengkap Anda agar Admin salon mengenali reservasi Anda.', nameInput);
+          return;
+        }
+      } else if (mode === 'login') {
+        if (!emailInput || !emailInput.value.includes('@') || !pwInput || !pwInput.value) {
+          e.preventDefault();
+          showFormError('Masukkan email dan kata sandi akun Anda untuk melanjutkan.', emailInput);
+          return;
+        }
+      } else if (mode === 'register') {
+        if (!nameInput || !nameInput.value.trim() || !emailInput || !emailInput.value.includes('@') || !pwInput || pwInput.value.length < 8) {
+          e.preventDefault();
+          showFormError('Isi nama lengkap, email valid, dan kata sandi minimal 8 karakter untuk mendaftar.', nameInput);
+          return;
+        }
+      }
+    }
+  });
+})();
+</script>
+<%- include('partials/footer') %>

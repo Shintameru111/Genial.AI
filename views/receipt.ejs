@@ -1,16 +1,21 @@
 <%- include('partials/header') %>
+<% const tokenQs = typeof accessToken !== 'undefined' && accessToken ? '?t=' + encodeURIComponent(accessToken) : ''; %>
 <div class="panel">
   <div class="eyebrow"><%= salon %></div>
-  <h1>Kuitansi booking</h1>
+  <h1>Kuitansi / Struk Booking</h1>
   <p>No. #<%= b.id %> · <%= b.createdAt %></p>
-  <p>Pelanggan: <%= b.customerName %></p>
-  <p>Jadwal: <%= b.startsAt %></p>
+  <p>Pelanggan: <strong><%= b.customerName %></strong><% if (b.phone) { %> (<%= b.phone %>)<% } %></p>
+  <p>Jadwal: <%= b.startsAt %> s/d <%= b.endsAt %> (<%= b.durationMinutes %> menit)</p>
   <hr>
   <% items.forEach(function(s) { %>
-    <p><%= s.serviceName %> — <%= rupiah(s.price) %></p>
+    <p><%= s.serviceName %> — <%= rupiah(s.price) %> (<%= s.durationMinutes %> menit)</p>
   <% }); %>
+  <hr>
   <h2>Total: <%= rupiah(b.totalPrice) %></h2>
-  <p>Status: <%= b.status %></p>
-  <button class="no-print" onclick="window.print()">Cetak / Simpan PDF</button>
+  <p>Status: <strong><%= b.status %></strong></p>
+  <div class="actions no-print">
+    <button type="button" onclick="window.print()">Cetak / Simpan PDF</button>
+    <a class="btn secondary" href="/booking/<%= b.id %><%= tokenQs %>">Kembali ke Detail</a>
+  </div>
 </div>
 <%- include('partials/footer') %>

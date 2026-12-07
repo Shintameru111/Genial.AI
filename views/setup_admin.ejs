@@ -1,0 +1,20 @@
+<%- include('partials/header') %>
+<div class="panel">
+  <div class="eyebrow">INITIAL SETUP · ADMIN</div>
+  <h1>Buat Akun Admin Pertama</h1>
+  <p>Belum ada akun administrator di database SQLite. Akun admin dapat mengakses jalur admin dan seluruh fitur customer.</p>
+  <form method="post" action="/setup-admin">
+    <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+    <label>Nama Admin</label>
+    <input name="name" value="Administrator" required>
+    <label>Email Admin</label>
+    <input type="email" name="email" placeholder="admin@salon.com" required>
+    <label>Kata Sandi (min. 8 karakter)</label>
+    <input type="password" name="password" minlength="8" required>
+    <div class="actions">
+      <button type="submit">Simpan Admin Pertama</button>
+      <a class="btn secondary" href="/login">Kembali ke Login</a>
+    </div>
+  </form>
+</div>
+<%- include('partials/footer') %>

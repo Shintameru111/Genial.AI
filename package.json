@@ -5,7 +5,7 @@
   "description": "Change A Lot — Salon Booking & Management System",
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "tsx src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
     "lint": "tsc --noEmit"
@@ -21,6 +21,7 @@
     "exceljs": "^4.4.0",
     "express": "^5.3.0",
     "express-session": "^1.19.0",
+    "firebase": "^13.4.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

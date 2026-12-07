@@ -1,0 +1,23 @@
+<%- include('partials/header') %>
+<div class="panel">
+  <div class="eyebrow"><%= typeof eyebrow !== 'undefined' && eyebrow ? eyebrow : '403 · AKSES TERBATAS' %></div>
+  <h1><%= typeof heading !== 'undefined' && heading ? heading : 'Halaman tidak dapat diakses' %></h1>
+  <p><%= reason %></p>
+  <div class="actions">
+    <% if (typeof showSalonNotFoundHelp !== 'undefined' && showSalonNotFoundHelp) { %>
+      <a class="btn" href="/s/change-a-lot">Buka Formulir Booking Utama</a>
+      <a class="btn secondary" href="/admin/register">Buat Salon di Server Ini</a>
+      <a class="btn secondary" href="/">Beranda</a>
+    <% } else { %>
+      <a class="btn" href="/my-bookings">Kembali ke Dashboard Customer</a>
+      <a class="btn secondary" href="/catalog">Lihat Katalog</a>
+    <% } %>
+    <% if (user) { %>
+      <form class="inline" method="post" action="/logout">
+        <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+        <button class="secondary" type="submit">Keluar dari Akun Ini</button>
+      </form>
+    <% } %>
+  </div>
+</div>
+<%- include('partials/footer') %>

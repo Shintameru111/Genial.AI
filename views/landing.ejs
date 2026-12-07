@@ -45,9 +45,10 @@
     <nav aria-label="Navigasi utama">
       <a href="#experience">Pengalaman</a><a href="#system">Sistem</a><a href="/catalog">Katalog</a><a href="#about">Tentang</a>
       <% if (user) { %>
-        <a class="nav-cta" href="/dashboard">Buka dashboard</a>
+        <a class="nav-cta" href="/dashboard"><%= user.role === 'admin' ? 'Dashboard Admin' : 'Dashboard Customer' %></a>
       <% } else { %>
-        <a class="nav-cta" href="/login">Masuk aplikasi</a>
+        <a href="/admin/login">Jalur Admin</a>
+        <a class="nav-cta" href="/login">Masuk Customer</a>
       <% } %>
     </nav>
   </header>
@@ -60,9 +61,13 @@
         <div class="hero-actions">
           <% if (user) { %>
             <a class="button" href="/book">Buat reservasi →</a>
-            <a class="button light" href="/dashboard">Buka dashboard</a>
+            <a class="button light" href="/my-bookings">Portal Customer</a>
+            <% if (user.role === 'admin') { %>
+              <a class="button light" href="/admin">Jalur Admin →</a>
+            <% } %>
           <% } else { %>
-            <a class="button" href="/login">Masuk ke aplikasi →</a>
+            <a class="button" href="/login">Jalur Customer →</a>
+            <a class="button light" href="/admin/login">Jalur Admin →</a>
             <a class="button light" href="/catalog">Jelajahi layanan</a>
           <% } %>
         </div>
@@ -83,22 +88,42 @@
     <section id="system" class="wrap">
       <div class="section-head"><div class="kicker">One system, two perspectives</div><h2>Nyaman untuk pelanggan. Lebih jelas untuk pengelola.</h2></div>
       <div class="split">
-        <article><div class="number">FOR CUSTOMERS</div><h3>Semua detail kunjungan dalam satu tempat.</h3><p>Pendaftaran akun, pemilihan layanan, penjadwalan, alternatif waktu, riwayat booking, dan kuitansi.</p></article>
-        <article><div class="number">FOR SALON ADMINS</div><h3>Operasional yang lebih mudah dipantau.</h3><p>Pengelolaan katalog, jam buka, kapasitas, inventaris, dan laporan booking.</p></article>
+        <article>
+          <div class="number">JALUR 01 · FOR CUSTOMERS</div>
+          <h3>Semua detail kunjungan dalam satu tempat.</h3>
+          <p>Pendaftaran akun, booking beberapa layanan fleksibel, cek jam operasional &amp; kapasitas, alternatif waktu, riwayat booking, struk cetak, ekspor .ics, dan Google Calendar.</p>
+          <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+            <a class="button" href="<%= user ? '/my-bookings' : '/login' %>">Masuk Jalur Customer →</a>
+            <% if (!user) { %><a class="button light" href="/register">Daftar Customer</a><% } %>
+          </div>
+        </article>
+        <article>
+          <div class="number">JALUR 02 · FOR SALON ADMINS</div>
+          <h3>Operasional &amp; link pelanggan sendiri per perusahaan.</h3>
+          <p>Setiap Admin memiliki workspace terpisah (SQLite, layanan, durasi, inventori, kalender, Excel/ICS) dan bisa menghasilkan link khusus untuk pelanggannya sendiri agar tidak salah masuk server.</p>
+          <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+            <% if (user && user.role === 'admin') { %>
+              <a class="button" href="/admin">Buka Dashboard Admin →</a>
+            <% } else { %>
+              <a class="button" href="/admin/login">Masuk Jalur Admin →</a>
+              <a class="button light" href="/admin/register">Buat Salon / Perusahaan Baru</a>
+            <% } %>
+          </div>
+        </article>
       </div>
     </section>
     <section id="about" class="wrap">
       <div class="cta">
         <div>
-          <div class="kicker" style="color:#d6aa8e">READY TO BOOK</div>
+          <div class="kicker" style="color:#d6aa8e">MULTI-SALON PLATFORM</div>
           <h2>Building a better salon experience.</h2>
-          <p>Masuk ke aplikasi Change A Lot untuk menelusuri katalog layanan, mengatur jadwal kunjungan, mencetak kuitansi, dan mengelola operasional salon dalam satu sistem.</p>
-          <div class="status">Aplikasi Change A Lot aktif — pelanggan dapat mendaftar atau masuk untuk membuat reservasi sekarang.</div>
+          <p>Gunakan Change A Lot untuk salon Anda sendiri—daftarkan perusahaan baru untuk mendapatkan dashboard Admin terpisah dan link khusus pelanggan, atau masuk sebagai pelanggan.</p>
+          <div class="status">Setiap salon memiliki link portal pelanggan sendiri (<code>/s/nama-salon</code> &amp; <code>/join/token</code>) sehingga data tidak pernah tercampur.</div>
         </div>
         <% if (user) { %>
           <a class="button" href="/book">Mulai reservasi →</a>
         <% } else { %>
-          <a class="button" href="/register">Daftar &amp; mulai →</a>
+          <a class="button" href="/admin/register">Buat Salon Baru →</a>
         <% } %>
       </div>
     </section>

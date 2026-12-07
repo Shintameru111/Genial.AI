@@ -1,0 +1,44 @@
+<%- include('partials/header') %>
+<section class="auth-shell">
+  <div class="auth-brand-stage" aria-label="Change A Lot, by RemuStudio">
+    <div class="auth-brand-mark">CHANGE <span>A LOT</span></div>
+    <div class="auth-brand-by">by <strong>RemuStudio</strong></div>
+  </div>
+  <div class="auth-card">
+    <div class="eyebrow">MULTI-SALON WORKSPACE</div>
+    <h1>Daftarkan Salon / Perusahaan Baru</h1>
+    <p class="auth-copy">Buat server/workspace terpisah untuk salon atau perusahaan Anda sendiri, lengkap dengan link khusus pelanggan yang tidak akan bercampur dengan salon lain.</p>
+
+    <% if (messages && messages.length) { %>
+      <% messages.forEach(function(m) { %><% const isWarn = /PERINGATAN|FULL|penuh|salah|tidak valid|tutup|ditolak|kedaluwarsa|sudah terdaftar|gagal/i.test(m); %><div class="notice <%= isWarn ? 'notice-danger' : '' %>"><%= m %></div><% }); %>
+    <% } %>
+
+    <form method="post" action="/admin/register" autocomplete="on">
+      <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+      <label for="salon-name">Nama Salon / Perusahaan</label>
+      <input id="salon-name" name="salon_name" placeholder="Contoh: Studio Cantik Nusantara" required>
+
+      <label for="desired-slug">Slug Link Pelanggan (opsional)</label>
+      <input id="desired-slug" name="desired_slug" placeholder="Contoh: studio-cantik (jadi /s/studio-cantik)">
+
+      <label for="admin-name">Nama Administrator</label>
+      <input id="admin-name" name="admin_name" placeholder="Nama lengkap admin" required>
+
+      <label for="admin-email">Email Administrator</label>
+      <input id="admin-email" type="email" name="email" placeholder="admin@perusahaan.com" autocomplete="username" required>
+
+      <label for="admin-password">Kata sandi (min. 8 karakter)</label>
+      <input id="admin-password" type="password" name="password" minlength="8" placeholder="Minimal 8 karakter" autocomplete="new-password" required>
+
+      <button class="auth-submit is-admin" type="submit">
+        <span>Buat Workspace &amp; Link Pelanggan</span>
+        <span aria-hidden="true">→</span>
+      </button>
+    </form>
+
+    <p class="auth-register">Sudah punya workspace salon? <a href="/admin/login">Masuk Jalur Admin</a></p>
+    <p class="auth-register" style="margin-top:8px"><a href="/">← Kembali ke Beranda</a></p>
+  </div>
+  <div class="auth-footer">CHANGE A LOT · MULTI-COMPANY SALON PLATFORM</div>
+</section>
+<%- include('partials/footer') %>

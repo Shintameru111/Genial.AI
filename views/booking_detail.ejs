@@ -1,31 +1,180 @@
 <%- include('partials/header') %>
+<% const tokenQs = typeof accessToken !== 'undefined' && accessToken ? '?t=' + encodeURIComponent(accessToken) : ''; %>
 <div class="panel">
-  <div class="eyebrow">Booking #<%= b.id %></div>
+  <div class="eyebrow"><%= b.salonName %> · Booking #<%= b.id %></div>
   <h1><%= b.status.charAt(0).toUpperCase() + b.status.slice(1) %></h1>
-  <p><%= b.customerName %> · <%= b.startsAt %></p>
+  <p><%= b.customerName %><% if (b.phone) { %> (<%= b.phone %>)<% } %> · <%= b.startsAt %> s/d <%= b.endsAt %></p>
   <h2>Layanan</h2>
   <% items.forEach(function(s) { %>
     <p><%= s.serviceName %> — <%= rupiah(s.price) %> (<%= s.durationMinutes %> menit)</p>
   <% }); %>
   <hr>
-  <p>Durasi booking: <%= b.durationMinutes %> menit</p>
+  <p>Durasi booking: <strong><%= b.durationMinutes %> menit</strong></p>
   <div class="price">Total <%= rupiah(b.totalPrice) %></div>
-  <p><%= b.notes %></p>
+  <% if (b.notes) { %><p>Catatan: <%= b.notes %></p><% } %>
   <div class="actions">
-    <a class="btn secondary" href="/booking/<%= b.id %>/receipt">Cetak kuitansi</a>
-    <a class="btn secondary" href="/booking/<%= b.id %>/calendar.ics" data-no-splash="true">Unduh kalender (.ics)</a>
+    <a class="btn secondary" href="/booking/<%= b.id %>/receipt<%= tokenQs %>">Cetak struk / kuitansi</a>
+    <a class="btn secondary" href="/booking/<%= b.id %>/calendar.ics<%= tokenQs %>" data-no-splash="true">Unduh kalender (.ics)</a>
+    <a class="btn secondary" href="/s/<%= b.salonSlug %>">Booking Lagi</a>
     <% if (b.status === 'confirmed') { %>
       <form class="inline no-print" method="post" action="/booking/<%= b.id %>" onsubmit="return confirm('Batalkan booking ini?')">
         <input type="hidden" name="_csrf" value="<%= csrf_token %>">
-        <button class="secondary">Batalkan booking</button>
+        <% if (typeof accessToken !== 'undefined' && accessToken) { %>
+          <input type="hidden" name="t" value="<%= accessToken %>">
+        <% } %>
+        <button class="danger-btn">Batalkan booking</button>
       </form>
     <% } %>
   </div>
 </div>
+
+<% if (user && user.role === 'admin' && b.status === 'confirmed') { %>
+<div class="panel no-print">
+  <div class="eyebrow">KONTROL ADMIN</div>
+  <h2>Atur Ulang Durasi Booking</h2>
+  <form method="post" action="/booking/<%= b.id %>/duration" style="max-width:340px">
+    <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+    <label>Durasi baru (menit)</label>
+    <input type="number" name="duration_minutes" min="<%= durationConfig.minDuration %>" max="<%= durationConfig.maxDuration %>" step="1" value="<%= b.durationMinutes %>" required>
+    <div class="actions"><button class="secondary" type="submit">Simpan Durasi Baru</button></div>
+  </form>
+</div>
+<% } %>
+
+<div class="panel no-print" id="gcal-booking-sync">
+  <div class="eyebrow">GOOGLE CALENDAR</div>
+  <h2>Sinkronisasi ke Google Calendar</h2>
+  <p id="gcal-sync-status">
+    <% if (b.googleEventId) { %>
+      Booking ini sudah tersinkron ke Google Calendar (Event ID: <code><%= b.googleEventId %></code>).
+    <% } else { %>
+      Simpan jadwal kunjungan ini langsung ke Google Calendar Anda.
+    <% } %>
+  </p>
+  <div id="gcal-sync-actions" class="actions"></div>
+</div>
+
 <div class="panel">
-  <h2>Riwayat</h2>
+  <h2>Riwayat Booking</h2>
   <% history.forEach(function(h) { %>
-    <p><%= h.createdAt %> · <%= h.event %> · <%= h.actor || 'System' %></p>
+    <p><%= h.createdAt %> · <strong><%= h.event %></strong> · <%= h.details %> · <%= h.actor || 'System' %></p>
   <% }); %>
 </div>
+
+<script>
+(function(){
+  const container = document.getElementById("gcal-sync-actions");
+  const statusEl = document.getElementById("gcal-sync-status");
+  if (!container || !statusEl || !window.calGoogleCalendar) return;
+
+  const bookingId = <%= b.id %>;
+  const csrfToken = <%- JSON.stringify(csrf_token) %>;
+  const bookingTitle = <%- JSON.stringify(`${b.salonName} — ${b.customerName} (#${b.id})`) %>;
+  const bookingTime = <%- JSON.stringify(`${b.startsAt} s/d ${b.endsAt}`) %>;
+  let hasEvent = <%= b.googleEventId ? 'true' : 'false' %>;
+
+  function renderGoogleSignInButton(onClick) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "gsi-material-button";
+    btn.innerHTML =
+      '<div class="gsi-material-button-state"></div>' +
+      '<div class="gsi-material-button-content-wrapper">' +
+        '<div class="gsi-material-button-icon">' +
+          '<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display:block">' +
+            '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>' +
+            '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>' +
+            '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>' +
+            '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>' +
+            '<path fill="none" d="M0 0h48v48H0z"></path>' +
+          '</svg>' +
+        '</div>' +
+        '<span class="gsi-material-button-contents">Sign in with Google</span>' +
+      '</div>';
+    btn.addEventListener("click", onClick);
+    return btn;
+  }
+
+  function render({ user, token }) {
+    container.innerHTML = "";
+    if (!token) {
+      const btn = renderGoogleSignInButton(async () => {
+        try {
+          await window.calGoogleCalendar.signIn();
+        } catch (err) {
+          statusEl.textContent = err?.message || "Gagal menghubungkan Google Calendar.";
+        }
+      });
+      container.appendChild(btn);
+      return;
+    }
+
+    const syncBtn = document.createElement("button");
+    syncBtn.type = "button";
+    syncBtn.textContent = hasEvent ? "Perbarui di Google Calendar" : "Tambahkan ke Google Calendar";
+    syncBtn.addEventListener("click", async () => {
+      const actionText = hasEvent ? "memperbarui" : "menambahkan";
+      const ok = await window.calGoogleCalendar.askConfirmation(
+        hasEvent ? "Perbarui Event Google Calendar?" : "Tambahkan ke Google Calendar?",
+        `Apakah Anda yakin ingin ${actionText} jadwal "${bookingTitle}" (${bookingTime}) pada Google Calendar akun ${user?.email || "Anda"}?`,
+        hasEvent ? "Perbarui Event" : "Tambahkan Event"
+      );
+      if (!ok) return;
+
+      statusEl.textContent = "Menyimpan ke Google Calendar...";
+      const res = await fetch(`/api/calendar/bookings/${bookingId}`, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + token,
+          "X-CSRF-Token": csrfToken,
+        },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        statusEl.textContent = data.error || "Gagal menyimpan ke Google Calendar.";
+        return;
+      }
+      hasEvent = true;
+      statusEl.textContent = "Berhasil disinkronkan ke Google Calendar (Event ID: " + data.eventId + ").";
+      render({ user, token });
+    });
+    container.appendChild(syncBtn);
+
+    if (hasEvent) {
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "danger-btn";
+      delBtn.textContent = "Hapus dari Google Calendar";
+      delBtn.addEventListener("click", async () => {
+        const ok = await window.calGoogleCalendar.askConfirmation(
+          "Hapus Event dari Google Calendar?",
+          `Apakah Anda yakin ingin menghapus event "${bookingTitle}" (${bookingTime}) dari Google Calendar Anda? Tindakan ini tidak membatalkan booking salon.`,
+          "Hapus Event"
+        );
+        if (!ok) return;
+
+        statusEl.textContent = "Menghapus event dari Google Calendar...";
+        const res = await fetch(`/api/calendar/bookings/${bookingId}`, {
+          method: "DELETE",
+          headers: {
+            "Authorization": "Bearer " + token,
+            "X-CSRF-Token": csrfToken,
+          },
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          statusEl.textContent = data.error || "Gagal menghapus event.";
+          return;
+        }
+        hasEvent = false;
+        statusEl.textContent = "Event berhasil dihapus dari Google Calendar.";
+        render({ user, token });
+      });
+      container.appendChild(delBtn);
+    }
+  }
+
+  window.calGoogleCalendar.onChange(render);
+})();
+</script>
 <%- include('partials/footer') %>

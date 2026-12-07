@@ -1,0 +1,79 @@
+<%- include('partials/header') %>
+<section class="dash-heading">
+  <div>
+    <div class="eyebrow">JALUR ADMIN · KONTROL AKSES</div>
+    <h1>Kelola Akun &amp; Peran</h1>
+    <p>Buat akun Admin atau Customer baru, dan atur hak akses antara Jalur Admin dan Jalur Customer.</p>
+  </div>
+  <a class="btn secondary" href="/admin">← Kembali ke Dashboard Admin</a>
+</section>
+
+<div class="panel">
+  <h2>Tambah Akun Baru</h2>
+  <form method="post" action="/admin/users">
+    <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+    <div class="grid">
+      <div>
+        <label for="user-name">Nama lengkap</label>
+        <input id="user-name" name="name" required>
+      </div>
+      <div>
+        <label for="user-email">Email</label>
+        <input id="user-email" type="email" name="email" required>
+      </div>
+      <div>
+        <label for="user-password">Kata sandi (min. 8 karakter)</label>
+        <input id="user-password" type="password" name="password" minlength="8" required>
+      </div>
+      <div>
+        <label for="user-role">Jalur / Peran</label>
+        <select id="user-role" name="role">
+          <option value="customer">Customer (Jalur Customer saja)</option>
+          <option value="admin">Admin (Jalur Admin + Customer)</option>
+        </select>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="submit">Buat Akun</button>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <h2>Daftar Akun Terdaftar</h2>
+  <table>
+    <tr>
+      <th>ID</th>
+      <th>Nama</th>
+      <th>Email</th>
+      <th>Peran Saat Ini</th>
+      <th>Dibuat</th>
+      <th>Ubah Peran</th>
+    </tr>
+    <% users.forEach(function(u) { %>
+      <tr>
+        <td>#<%= u.id %></td>
+        <td><%= u.name %><% if (u.id === currentAdminId) { %> <span class="muted">(Anda)</span><% } %></td>
+        <td><%= u.email %></td>
+        <td><strong><%= u.role === 'admin' ? 'Admin' : 'Customer' %></strong></td>
+        <td><%= u.createdAt %></td>
+        <td>
+          <% if (u.role === 'customer') { %>
+            <form class="inline" method="post" action="/admin/users/<%= u.id %>/role" onsubmit="return confirm('Jadikan <%= u.email %> sebagai Admin?')">
+              <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+              <input type="hidden" name="role" value="admin">
+              <button class="secondary" type="submit">Jadikan Admin</button>
+            </form>
+          <% } else { %>
+            <form class="inline" method="post" action="/admin/users/<%= u.id %>/role" onsubmit="return confirm('Turunkan <%= u.email %> menjadi Customer?')">
+              <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+              <input type="hidden" name="role" value="customer">
+              <button class="danger-btn" type="submit">Ubah ke Customer</button>
+            </form>
+          <% } %>
+        </td>
+      </tr>
+    <% }); %>
+  </table>
+</div>
+<%- include('partials/footer') %>

@@ -1,29 +1,253 @@
 <%- include('partials/header') %>
 <div class="panel">
+  <div class="eyebrow">BOOKING FLEKSIBEL</div>
   <h1>Booking layanan</h1>
-  <p>Pilih satu atau beberapa layanan. Durasi dapat disesuaikan sebelum konfirmasi.</p>
-  <form method="post" action="/book">
+  <p>Pilih satu atau beberapa layanan sekaligus. Total harga dan durasi dihitung otomatis dan dapat disesuaikan sesuai aturan salon.</p>
+  <div class="notice">
+    <strong>Jam operasional:</strong> <%= openingTime %> – <%= closingTime %> ·
+    <strong>Hari buka:</strong> <%= openDayNames %> ·
+    <strong>Kapasitas salon:</strong> maks. <%= maxConcurrent %> booking bersamaan
+  </div>
+
+  <% if (alternativeSlots && alternativeSlots.length) { %>
+    <div class="panel" style="background:#f8f6ef;border-color:#e2c6b8">
+      <div class="eyebrow">ALTERNATIF WAKTU TERSEDIA</div>
+      <p style="margin:6px 0 8px">Jadwal sebelumnya penuh/tidak tersedia. Klik salah satu jadwal alternatif di bawah ini untuk langsung mengisi waktu mulai:</p>
+      <div class="alt-chips">
+        <% alternativeSlots.forEach(function(slotIso) { %>
+          <button type="button" class="alt-chip" data-slot="<%= slotIso %>"><%= slotIso.replace('T', ' ') %></button>
+        <% }); %>
+      </div>
+    </div>
+  <% } %>
+
+  <form method="post" action="/book" id="direct-book-form" novalidate>
     <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+    <label>Pilih Layanan (bisa lebih dari satu)</label>
     <% services.forEach(function(s) { %>
-      <label class="check">
-        <input type="checkbox" name="service_ids" value="<%= s.id %>" data-duration="<%= s.durationMinutes %>" data-price="<%= s.price %>">
-        <span><b><%= s.name %></b> · <%= rupiah(s.price) %> · <%= s.durationMinutes %> menit</span>
+      <label class="check" style="padding:8px 10px;border:1px solid #eef0e8;border-radius:10px;margin:6px 0">
+        <input type="checkbox" name="service_ids" value="<%= s.id %>" data-duration="<%= s.durationMinutes %>" data-price="<%= s.price %>" data-name="<%= s.name %>">
+        <span><b><%= s.name %></b> · <%= rupiah(s.price) %> · <%= s.durationMinutes %> menit <span class="muted">(kapasitas <%= s.capacity %>)</span></span>
       </label>
     <% }); %>
-    <label>Tanggal dan waktu mulai</label>
-    <input type="datetime-local" name="starts_at" required>
-    <label>Durasi total (menit) — default mengikuti layanan yang dipilih</label>
-    <input id="duration" type="number" name="duration_minutes" min="15" max="480" required>
-    <label>Catatan (opsional)</label>
-    <textarea name="notes" placeholder="Contoh: preferensi stylist atau catatan layanan"></textarea>
-    <div class="notice">Total harga mengikuti harga layanan. Penyesuaian durasi tidak mengubah harga.</div>
-    <div class="actions"><button>Konfirmasi booking</button></div>
+
+    <label for="starts-at">Tanggal dan waktu mulai</label>
+    <input id="starts-at" type="datetime-local" name="starts_at" value="<%= prefillStartsAt || '' %>" min="<%= salonNowIso %>" required>
+
+    <div id="availability-alert" class="notice" style="display:none"></div>
+    <div id="day-slots-box" class="panel" style="display:none;background:#fafbf7;margin-top:12px;padding:14px">
+      <div class="eyebrow">CEK KAPASITAS HARIAN</div>
+      <div id="day-slots-title" class="muted" style="margin:4px 0 8px"></div>
+      <div id="day-slots-grid" class="slot-grid"></div>
+    </div>
+
+    <label for="duration">
+      Durasi total (menit) —
+      <% if (durationConfig.allowCustomDuration) { %>
+        otomatis dijumlahkan &amp; dapat diatur fleksibel (<%= durationConfig.minDuration %>–<%= durationConfig.maxDuration %> menit)
+      <% } else { %>
+        mengikuti total durasi layanan yang dipilih (dikunci admin)
+      <% } %>
+    </label>
+    <input
+      id="duration"
+      type="number"
+      name="duration_minutes"
+      min="<%= durationConfig.minDuration %>"
+      max="<%= durationConfig.maxDuration %>"
+      step="1"
+      <%= durationConfig.allowCustomDuration ? '' : 'readonly' %>
+    >
+
+    <label for="booking-notes">Catatan (opsional)</label>
+    <textarea id="booking-notes" name="notes" placeholder="Contoh: preferensi stylist atau catatan khusus layanan"></textarea>
+
+    <div class="notice" id="live-summary">
+      Pilih layanan di atas untuk melihat rincian durasi dan estimasi total biaya.
+    </div>
+    <div id="book-form-error" class="notice notice-danger" style="display:none"></div>
+    <div class="actions"><button type="submit">Konfirmasi booking</button></div>
   </form>
 </div>
 <script>
-const checks=[...document.querySelectorAll('[name=service_ids]')],d=document.getElementById('duration');
-function calc(){let n=checks.filter(x=>x.checked).reduce((a,x)=>a+Number(x.dataset.duration),0);d.value=n||'';}
-checks.forEach(x=>x.addEventListener('change',calc));
-calc();
+(function(){
+  const checks = [...document.querySelectorAll('[name=service_ids]')];
+  const durationEl = document.getElementById('duration');
+  const summaryEl = document.getElementById('live-summary');
+  const startsEl = document.getElementById('starts-at');
+  const alertEl = document.getElementById('availability-alert');
+  const dayBox = document.getElementById('day-slots-box');
+  const dayTitle = document.getElementById('day-slots-title');
+  const dayGrid = document.getElementById('day-slots-grid');
+
+  function formatRp(n) {
+    return 'Rp' + Math.round(n).toLocaleString('en-US').replace(/,/g, '.');
+  }
+
+  function calc() {
+    const selected = checks.filter(x => x.checked);
+    const totalMin = selected.reduce((a, x) => a + Number(x.dataset.duration), 0);
+    const totalPrice = selected.reduce((a, x) => a + Number(x.dataset.price), 0);
+    durationEl.value = totalMin || '';
+    if (!selected.length) {
+      summaryEl.textContent = 'Pilih layanan di atas untuk melihat rincian durasi dan estimasi total biaya.';
+    } else {
+      const names = selected.map(x => x.dataset.name).join(', ');
+      summaryEl.innerHTML = '<strong>Layanan dipilih:</strong> ' + names + ' · <strong>Durasi bawaan:</strong> ' + totalMin + ' menit · <strong>Total:</strong> ' + formatRp(totalPrice);
+    }
+    checkAvailability();
+  }
+
+  let checkTimer = null;
+  function checkAvailability() {
+    clearTimeout(checkTimer);
+    checkTimer = setTimeout(runAvailabilityFetch, 180);
+  }
+
+  async function runAvailabilityFetch() {
+    const selectedIds = checks.filter(x => x.checked).map(x => x.value).join(',');
+    const startsAt = startsEl ? startsEl.value.trim() : '';
+    const dur = durationEl && durationEl.value ? durationEl.value : '';
+    const params = new URLSearchParams();
+    if (startsAt) params.set('starts_at', startsAt);
+    if (dur) params.set('duration_minutes', dur);
+    if (selectedIds) params.set('service_ids', selectedIds);
+
+    try {
+      const res = await fetch('/api/availability?' + params.toString());
+      if (!res.ok) return;
+      const data = await res.json();
+      renderAvailability(data, Boolean(startsAt));
+    } catch (_) {}
+  }
+
+  function renderAvailability(data, hasPickedTime) {
+    if (alertEl) {
+      if (hasPickedTime || data.status === 'day_full' || data.status === 'closed_day') {
+        alertEl.style.display = 'block';
+        alertEl.className = 'notice ' + (data.ok ? 'notice-ok' : 'notice-danger');
+        alertEl.innerHTML = '';
+        const textNode = document.createElement('div');
+        textNode.textContent = data.reason || '';
+        alertEl.appendChild(textNode);
+
+        if (!data.ok && Array.isArray(data.alternatives) && data.alternatives.length) {
+          const wrap = document.createElement('div');
+          wrap.className = 'alt-chips';
+          data.alternatives.forEach(slotIso => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'alt-chip';
+            btn.textContent = 'Pakai ' + slotIso.replace('T', ' ');
+            btn.addEventListener('click', () => {
+              startsEl.value = slotIso;
+              checkAvailability();
+            });
+            wrap.appendChild(btn);
+          });
+          alertEl.appendChild(wrap);
+        }
+      } else {
+        alertEl.style.display = 'none';
+      }
+    }
+
+    if (dayBox && dayGrid && dayTitle && data.daySummary) {
+      dayBox.style.display = 'block';
+      const ds = data.daySummary;
+      dayTitle.textContent = ds.dayIsFull
+        ? 'Tanggal ' + ds.date + ': SEMUA SLOT FULL (' + ds.totalConfirmedOnDay + ' booking aktif).'
+        : 'Status slot tanggal ' + ds.date + ' (' + ds.totalConfirmedOnDay + ' booking aktif · klik jam tersedia untuk memilih):';
+      dayGrid.innerHTML = '';
+      ds.hourlySlots.forEach(slot => {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'slot-pill is-' + slot.status;
+        if (slot.status !== 'available') el.disabled = true;
+        const label = slot.status === 'full'
+          ? 'FULL (' + slot.used + '/' + slot.max + ')'
+          : slot.status === 'past'
+            ? 'Lewat'
+            : slot.status === 'closed'
+              ? 'Tutup'
+              : slot.used + '/' + slot.max + ' terisi';
+        el.innerHTML = '<span>' + slot.time + '</span><small>' + label + '</small>';
+        if (slot.status === 'available') {
+          el.addEventListener('click', () => {
+            startsEl.value = slot.iso;
+            checkAvailability();
+          });
+        }
+        dayGrid.appendChild(el);
+      });
+    }
+  }
+
+  const form = document.getElementById('direct-book-form');
+  const formErrEl = document.getElementById('book-form-error');
+  const minDur = <%= Number(durationConfig.minDuration) %>;
+  const maxDur = <%= Number(durationConfig.maxDuration) %>;
+
+  function showBookError(msg, focusEl) {
+    if (formErrEl) {
+      formErrEl.textContent = msg;
+      formErrEl.style.display = 'block';
+      formErrEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    if (focusEl && typeof focusEl.focus === 'function') {
+      try { focusEl.focus({ preventScroll: true }); } catch (_) {}
+    }
+  }
+
+  function clearBookError() {
+    if (formErrEl) {
+      formErrEl.style.display = 'none';
+      formErrEl.textContent = '';
+    }
+  }
+
+  checks.forEach(x => x.addEventListener('change', () => { clearBookError(); calc(); }));
+  if (startsEl) {
+    startsEl.addEventListener('change', () => { clearBookError(); checkAvailability(); });
+    startsEl.addEventListener('input', () => { clearBookError(); checkAvailability(); });
+  }
+  if (durationEl) {
+    durationEl.addEventListener('change', () => { clearBookError(); checkAvailability(); });
+  }
+  calc();
+
+  document.querySelectorAll('.alt-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (startsEl && btn.dataset.slot) {
+        startsEl.value = btn.dataset.slot;
+        clearBookError();
+        startsEl.focus();
+        checkAvailability();
+      }
+    });
+  });
+
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      clearBookError();
+      const selected = checks.filter(x => x.checked);
+      if (!selected.length) {
+        e.preventDefault();
+        showBookError('Pilih minimal satu layanan terlebih dahulu.', checks[0]);
+        return;
+      }
+      if (!startsEl || !startsEl.value.trim()) {
+        e.preventDefault();
+        showBookError('Pilih tanggal dan jam mulai kunjungan.', startsEl);
+        return;
+      }
+      const durVal = durationEl && durationEl.value ? Number(durationEl.value) : 0;
+      if (!Number.isInteger(durVal) || durVal < minDur || durVal > maxDur) {
+        e.preventDefault();
+        showBookError('Durasi booking harus ' + minDur + '–' + maxDur + ' menit.', durationEl);
+      }
+    });
+  }
+})();
 </script>
 <%- include('partials/footer') %>

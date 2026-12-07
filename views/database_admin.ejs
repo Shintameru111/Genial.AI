@@ -1,0 +1,46 @@
+<%- include('partials/header') %>
+<section class="dash-heading">
+  <div>
+    <div class="eyebrow">SQLITE PERSISTENCE · NODE:SQLITE</div>
+    <h1>Database SQLite</h1>
+    <p>Lokasi file: <code><%= inspector.dbPath %></code> (<%= Math.round(inspector.fileSizeBytes / 1024) %> KB)</p>
+  </div>
+  <a class="btn" href="/admin/database/download" data-no-splash="true">Unduh Backup SQLite (.db)</a>
+</section>
+
+<div class="panel">
+  <h2>Ringkasan Tabel SQLite</h2>
+  <table>
+    <tr><th>Nama Tabel</th><th>Jumlah Baris</th></tr>
+    <% inspector.tables.forEach(function(t) { %>
+      <tr><td><code><%= t.name %></code></td><td><strong><%= t.count %></strong></td></tr>
+    <% }); %>
+  </table>
+</div>
+
+<div class="panel">
+  <h2>Akun Terdaftar (20 Terbaru)</h2>
+  <table>
+    <tr><th>ID</th><th>Nama</th><th>Email</th><th>Jalur / Role</th><th>Dibuat</th></tr>
+    <% inspector.recentUsers.forEach(function(u) { %>
+      <tr>
+        <td>#<%= u.id %></td>
+        <td><%= u.name %></td>
+        <td><%= u.email %></td>
+        <td><strong><%= u.role %></strong></td>
+        <td><%= u.created_at %></td>
+      </tr>
+    <% }); %>
+  </table>
+</div>
+
+<div class="panel">
+  <h2>Konfigurasi Settings di SQLite</h2>
+  <table>
+    <tr><th>Key</th><th>Value</th></tr>
+    <% inspector.settingsRows.forEach(function(s) { %>
+      <tr><td><code><%= s.key %></code></td><td><%= s.value %></td></tr>
+    <% }); %>
+  </table>
+</div>
+<%- include('partials/footer') %>

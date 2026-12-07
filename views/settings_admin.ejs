@@ -1,17 +1,32 @@
 <%- include('partials/header') %>
 <div class="panel">
-  <h1>Jam operasional &amp; kapasitas</h1>
+  <div class="eyebrow">OPERASIONAL &amp; DURASI BOOKING</div>
+  <h1>Jam operasional, kapasitas &amp; aturan durasi</h1>
   <form method="post" action="/admin/settings">
     <input type="hidden" name="_csrf" value="<%= csrf_token %>">
-    <label>Buka</label><input type="time" name="opening_time" step="900" value="<%= opening %>">
-    <label>Tutup</label><input type="time" name="closing_time" step="900" value="<%= closing %>">
+    <label>Jam Buka</label><input type="time" name="opening_time" step="900" value="<%= opening %>">
+    <label>Jam Tutup</label><input type="time" name="closing_time" step="900" value="<%= closing %>">
     <label>Hari operasional</label>
     <% const dayNames = [[0,'Senin'],[1,'Selasa'],[2,'Rabu'],[3,'Kamis'],[4,'Jumat'],[5,'Sabtu'],[6,'Minggu']]; %>
     <% dayNames.forEach(function(pair) { %>
       <label class="check"><input type="checkbox" name="open_days" value="<%= pair[0] %>" <%= days.includes(pair[0]) ? 'checked' : '' %>><%= pair[1] %></label>
     <% }); %>
     <label>Kapasitas booking bersamaan</label><input type="number" min="1" name="max_concurrent" value="<%= capacity %>">
-    <button>Simpan</button>
+
+    <hr style="margin:24px 0;border:0;border-top:1px solid #e6e8df">
+    <h2>Aturan Penghitungan Durasi Booking</h2>
+    <label>Durasi minimum booking (menit)</label>
+    <input type="number" min="5" name="min_duration" value="<%= durationConfig.minDuration %>" required>
+    <label>Durasi maksimum booking (menit)</label>
+    <input type="number" min="15" name="max_duration" value="<%= durationConfig.maxDuration %>" required>
+    <label>Kelipatan langkah durasi (menit)</label>
+    <input type="number" min="5" name="duration_step" value="<%= durationConfig.durationStep %>" required>
+    <label class="check" style="margin-top:14px">
+      <input type="checkbox" name="allow_custom_duration" <%= durationConfig.allowCustomDuration ? 'checked' : '' %>>
+      Izinkan pelanggan menyesuaikan durasi secara fleksibel saat booking
+    </label>
+
+    <div class="actions"><button type="submit">Simpan pengaturan</button></div>
   </form>
 </div>
 <%- include('partials/footer') %>

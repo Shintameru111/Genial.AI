@@ -1,26 +1,65 @@
 <%- include('partials/header') %>
+<% const isAdminPortal = typeof loginPortal !== 'undefined' && loginPortal === 'admin'; %>
+<% const scopedSalon = typeof targetSalon !== 'undefined' && targetSalon ? targetSalon : null; %>
+<% const isSalonScopedCustomer = !isAdminPortal && scopedSalon && scopedSalon.id !== 1; %>
 <section class="auth-shell">
   <div class="auth-brand-stage" aria-label="Change A Lot, by RemuStudio">
     <div class="auth-brand-mark">CHANGE <span>A LOT</span></div>
     <div class="auth-brand-by">by <strong>RemuStudio</strong></div>
   </div>
   <div class="auth-card">
-    <div class="eyebrow">WELCOME BACK</div>
-    <h1>Masuk ke dashboard</h1>
-    <p class="auth-copy">Kelola reservasi dan aktivitas salon dalam satu ruang.</p>
-    <% if (messages && messages.length) { %>
-      <% messages.forEach(function(m) { %><div class="notice"><%= m %></div><% }); %>
+    <div class="auth-tabs" role="tablist" aria-label="Pilih jalur akses">
+      <a class="auth-tab <%= !isAdminPortal ? 'is-active' : '' %>" href="<%= isSalonScopedCustomer ? '/s/' + scopedSalon.slug + '/login' : '/login' %>" role="tab" aria-selected="<%= !isAdminPortal ? 'true' : 'false' %>">Jalur Customer</a>
+      <a class="auth-tab <%= isAdminPortal ? 'is-active is-admin' : '' %>" href="/admin/login" role="tab" aria-selected="<%= isAdminPortal ? 'true' : 'false' %>">Jalur Admin</a>
+    </div>
+
+    <% if (isAdminPortal) { %>
+      <div class="eyebrow">JALUR ADMIN · MULTI-COMPANY SALON</div>
+      <h1>Masuk Jalur Admin</h1>
+      <p class="auth-copy">Masuk sebagai Administrator ke workspace salon Anda sendiri, atau daftarkan perusahaan/salon baru untuk mendapatkan link pelanggan khusus.</p>
+    <% } else if (isSalonScopedCustomer) { %>
+      <div class="eyebrow">PORTAL KHUSUS · <%= scopedSalon.name %></div>
+      <h1>Masuk ke <%= scopedSalon.name %></h1>
+      <p class="auth-copy">Anda mengakses link khusus pelanggan <strong><%= scopedSalon.name %></strong>. Booking Anda akan langsung masuk ke sistem Admin salon ini.</p>
+    <% } else { %>
+      <div class="eyebrow">JALUR CUSTOMER · PORTAL PELANGGAN</div>
+      <h1>Masuk Jalur Customer</h1>
+      <p class="auth-copy">Masuk untuk booking layanan salon, melihat peringatan kapasitas penuh, alternatif waktu, riwayat, dan cetak struk.</p>
     <% } %>
-    <form method="post" action="/login" autocomplete="on">
+
+    <% if (messages && messages.length) { %>
+      <% messages.forEach(function(m) { %><% const isWarn = /PERINGATAN|FULL|penuh|salah|tidak valid|tutup|ditolak|kedaluwarsa|sudah terdaftar|gagal/i.test(m); %><div class="notice <%= isWarn ? 'notice-danger' : '' %>"><%= m %></div><% }); %>
+    <% } %>
+
+    <form method="post" action="<%= isAdminPortal ? '/admin/login' : (isSalonScopedCustomer ? '/s/' + scopedSalon.slug + '/login' : '/login') %>" autocomplete="on">
       <input type="hidden" name="_csrf" value="<%= csrf_token %>">
-      <label for="login-email">Email</label>
+      <% if (typeof nextPath !== 'undefined' && nextPath) { %>
+        <input type="hidden" name="next" value="<%= nextPath %>">
+      <% } %>
+      <label for="login-email"><%= isAdminPortal ? 'Email Administrator' : 'Email' %></label>
       <input id="login-email" type="email" name="email" placeholder="nama@email.com" autocomplete="username" required>
       <label for="login-password">Kata sandi</label>
       <input id="login-password" type="password" name="password" placeholder="Masukkan kata sandi" autocomplete="current-password" required>
-      <button class="auth-submit" type="submit">Masuk ke dashboard <span aria-hidden="true">→</span></button>
+      <button class="auth-submit <%= isAdminPortal ? 'is-admin' : '' %>" type="submit">
+        <span><%= isAdminPortal ? 'Masuk ke Jalur Admin' : (isSalonScopedCustomer ? 'Masuk ke ' + scopedSalon.name : 'Masuk ke Jalur Customer') %></span>
+        <span aria-hidden="true">→</span>
+      </button>
     </form>
-    <p class="auth-register">Belum punya akun? <a href="/register">Buat akun pelanggan</a></p>
-    <p class="auth-register" style="margin-top:8px"><a href="/catalog">Lihat katalog layanan</a></p>
+
+    <% if (isAdminPortal) { %>
+      <p class="auth-register">Belum punya server salon sendiri? <a href="/admin/register">Daftarkan Salon / Perusahaan Baru →</a></p>
+      <p class="auth-register" style="margin-top:8px">Bukan admin? <a href="/login">Masuk lewat Jalur Customer</a></p>
+      <% if (!hasAdmin) { %>
+        <p class="auth-register" style="margin-top:8px"><a href="/setup-admin">Belum ada Admin? Setup Admin Pertama →</a></p>
+      <% } %>
+    <% } else if (isSalonScopedCustomer) { %>
+      <p class="auth-register">Belum punya akun di <%= scopedSalon.name %>? <a href="/s/<%= scopedSalon.slug %>/register<%= typeof nextPath !== 'undefined' && nextPath ? '?next=' + encodeURIComponent(nextPath) : '' %>">Daftar &amp; Booking</a></p>
+      <p class="auth-register" style="margin-top:8px"><a href="/s/<%= scopedSalon.slug %>#booking-form">← Langsung ke formulir booking <%= scopedSalon.name %></a></p>
+    <% } else { %>
+      <p class="auth-register">Belum punya akun? <a href="/register">Buat akun pelanggan</a></p>
+      <p class="auth-register" style="margin-top:8px">Pengelola salon? <a href="/admin/login">Masuk Jalur Admin</a> · <a href="/admin/register">Buat Salon Baru →</a></p>
+    <% } %>
+    <p class="auth-register" style="margin-top:8px"><a href="/catalog">Lihat katalog layanan</a> · <a href="/">Beranda</a></p>
     <div class="auth-security"><span aria-hidden="true">●</span> Kata sandi disimpan menggunakan hashing, bukan teks biasa.</div>
   </div>
   <div class="auth-footer">CHANGE A LOT · SALON MANAGEMENT</div>
